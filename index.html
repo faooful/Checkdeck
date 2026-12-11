@@ -102,6 +102,31 @@ ol.rl b{font-weight:800}
 .panel{position:fixed;z-index:10}
 .banner{position:fixed;left:50%;top:42%;z-index:30;font:700 clamp(26px,5vw,46px)/1.1 Fredoka,sans-serif;background:var(--teal);color:#fff;border:4px solid var(--ink);border-radius:20px;padding:12px 26px;box-shadow:6px 8px 0 rgba(43,29,26,.35);text-shadow:0 3px 0 var(--ink);pointer-events:none;transform:translate(-50%,-50%) rotate(-4deg);white-space:nowrap}
 .banner.pop{animation:pop 1.7s cubic-bezier(.2,1.5,.4,1) both}
+/* the turn sign: a plank of the same wood as the card tray, with the commanding king standing on it */
+.panel{background:#c98a4a repeating-linear-gradient(178deg,transparent 0 21px,rgba(43,29,26,.16) 21px 23px);color:#fff8e7;border:3px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 #8a5527,0 6px 0 3px var(--ink),8px 16px 0 rgba(43,29,26,.22);padding:10px 16px 12px 14px!important}
+.panel::before,.panel::after{content:'';position:absolute;top:9px;width:7px;height:7px;border-radius:50%;background:#f3d9a8;border:2px solid var(--ink)}
+.panel::before{left:8px}.panel::after{right:8px}
+.panel .who{gap:8px;margin:0 0 4px!important;padding-left:6px}
+.panel .who b{color:#fff8e7;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px 4px 0 var(--ink),-2px 4px 0 var(--ink),0 4px 0 var(--ink);letter-spacing:.3px}
+.panel .who span{color:#3a2416;font-weight:800}
+.panel .flag{width:44px;height:58px;margin:-26px 0 -2px -4px;border:0;border-radius:0;box-shadow:none;background:none!important;display:grid;place-items:end center}
+.panel .flag canvas{height:74px;width:auto;filter:drop-shadow(3px 3px 0 rgba(43,29,26,.25))}
+.panel .inplay,.panel .pips{display:none!important}
+.panel #say{background:#fff8e7;color:var(--ink);border:2.5px solid var(--ink);border-radius:12px;padding:6px 11px 7px;margin:6px 0 0;font-weight:700;font-size:15px;line-height:1.3}
+.panel #say:empty{display:none}
+.panel .acts{margin-top:10px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0!important;border:0!important}
+.sr:focus-visible{position:static!important;width:auto;height:auto;clip-path:none;padding:8px 14px!important;border:3px solid var(--ink)!important}
+.acts.sronly{margin:0!important;height:0;overflow:visible}
+/* choices pop up in the scene, over the card or square they belong to */
+.acts.float{position:fixed;z-index:20;margin:0;transform:translate(-50%,-100%);background:#fff8e7;border:3px solid var(--ink);border-radius:20px;padding:26px 12px 12px;gap:8px;flex-wrap:nowrap;box-shadow:0 5px 0 var(--ink),6px 12px 0 rgba(43,29,26,.22);animation:floatin .32s cubic-bezier(.2,1.6,.4,1) both}
+.acts.float::before{content:attr(data-label);position:absolute;left:0;right:0;top:5px;text-align:center;font:700 13px Fredoka,sans-serif;color:var(--mute);white-space:nowrap}
+.acts.float::after{content:'';position:absolute;left:50%;bottom:-13px;width:18px;height:18px;margin-left:-9px;background:#fff8e7;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg);box-shadow:4px 4px 0 var(--ink)}
+.acts.float button{position:relative;z-index:1;min-width:52px;height:52px;border-radius:50%;padding:0 6px;font:700 26px/1 Fredoka,sans-serif;background:var(--sun);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink),inset 0 -6px 0 rgba(43,29,26,.16),inset 0 4px 0 rgba(255,255,255,.4)}
+.acts.float button.piece{border-radius:14px;height:64px;min-width:50px;padding:0 3px;background:#fff8e7}
+.acts.float button.piece canvas{height:56px;width:auto;display:block;margin:auto;pointer-events:none}
+@keyframes floatin{0%{transform:translate(-50%,-80%) scale(.5);opacity:0}100%{transform:translate(-50%,-100%) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.acts.float{animation:none}}
 .over[hidden]{display:none}
 .over{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(43,29,26,.38)}
 .overin{position:relative;width:min(400px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:26px;box-shadow:8px 10px 0 rgba(43,29,26,.4);padding:70px 22px 22px;text-align:center;animation:overin .5s cubic-bezier(.2,1.5,.4,1) both}
@@ -129,7 +154,7 @@ ol.rl b{font-weight:800}
 .ctl .seas button.on{outline:3px solid var(--ink);outline-offset:2px}
 .seas [data-season=spring]{background:#f4a6c0}.seas [data-season=summer]{background:#5fb04e}.seas [data-season=autumn]{background:#ee8036}.seas [data-season=winter]{background:#dfe6fb}
 .ctl button{min-height:38px;padding:0 12px;font-size:15px;border-radius:12px}
-.bar .panel{left:10px;right:10px;width:auto;bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:10px 14px 12px}
+.bar .panel{left:10px;right:10px;margin-inline:auto;width:max-content;max-width:calc(100% - 20px);min-width:min(300px,calc(100% - 20px));bottom:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center}
 .bar .panel .who,.bar .panel .inplay,.bar .panel #say{grid-column:1}.bar .panel .pips,.bar .panel .acts{grid-column:2;justify-self:end}
 .bar .panel .pips{grid-row:1}.bar .panel .acts{grid-row:2/4}.bar .panel #say{margin:0}.bar .panel .who{margin:0}
 .bar .brand p{display:none}.bar .brand h1{font-size:24px}.bar .brand{padding:4px 12px 6px}
@@ -612,6 +637,13 @@ function drawBoard(){
   const pile=flying?G.pile.slice(0,-1):G.pile,base=G.pile.length-pile.length;
   const pn=Math.min(pile.length,6);edgeStack(ctx,PILE.x,PILE.y,TRAY.z,Math.max(0,pn-1),0,G.pile.length);
   if(pile.length)cardAt(ctx,pile[pile.length-1],PILE.x,PILE.y,TRAY.z+Math.max(0,pn-1)*1.6,rot(pile.length),1,G.echo&&G.phase==='move'&&!flying);
+  if((G.phase==='move'||G.phase==='promote')&&G.total>0){const port=TRAY.w>TRAY.h,cxp=port?PILE.x+74:PILE.x-70,n=G.total,s=side();
+    for(let i=0;i<n;i++){const cy=PILE.y+(i-(n-1)/2)*33,used=i<G.used,zt=TRAY.z+(used?2:6.5);
+      const disc=(z,col,lw)=>{plane(ctx,z);ctx.beginPath();ctx.arc(cxp,cy,13.5,0,7);ctx.fillStyle=col;ctx.fill();ink(ctx,lw)};
+      if(!used){plane(ctx,TRAY.z);ctx.beginPath();ctx.ellipse(cxp+5,cy+3,14,13,0,0,7);ctx.fillStyle='rgba(43,29,26,.25)';ctx.fill()}
+      for(let z=TRAY.z+.5;z<zt;z+=1)disc(z,used?'#b99a6c':BASE[s].m,2.2);disc(zt,used?'#e3cfa6':COL[s].m,2.2);
+      if(!used){ctx.beginPath();ctx.arc(cxp-3,cy-3.5,8.5,3.4,5.2);ctx.lineWidth=2.6;ctx.strokeStyle=COL[s].l;ctx.lineCap='round';ctx.stroke()}
+      ctx.save();ctx.translate(cxp,cy);ctx.rotate(-YAW);ctx.font='700 15px Fredoka, Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=used?'#a08660':'#fff';if(!used){ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.strokeText(i+1,0,1)}ctx.fillText(i+1,0,1);ctx.restore()}}
   const dh=deckH();edgeStack(ctx,DECK.x,DECK.y,TRAY.z,dh,DECK.r);
   if(G.deck.length)cardAt(ctx,{k:'back'},DECK.x,DECK.y,TRAY.z+dh*1.6,DECK.r);
   const tileXY=i=>{const v=toView(i);return[-HALF+(v&7)*TS,-HALF+(v>>3)*TS]};
@@ -697,7 +729,7 @@ const $=id=>document.getElementById(id);
 function render(){
   drawBoard();kick();requestAnimationFrame(layout);
   const s=side(),ai=G.mode==='ai'&&G.player===2;
-  $('flag').style.background=s==='w'?'#e2483d':'#2fa3a8';
+  {const fl=$('flag');if(fl.dataset.k!==s){fl.dataset.k=s;try{fl.replaceChildren(buildSprite(s+'k',1.3,2))}catch(e){}}}
   $('who').textContent=G.phase==='over'?'Game over':G.mode==='ai'?(G.player===1?'Your turn':'Computer’s turn'):`Player ${G.player}’s turn`;
   $('cmd').textContent=G.phase==='over'?'':`${G.mode==='ai'&&G.player===1?'You command':'Commanding'} ${ARMY[s]}${s===bottom()?', at the bottom':', at the top'}`;
   {const t=G.pile[G.pile.length-1];$('inplay').textContent=`In play: ${cardName(t)}${G.echo&&G.phase==='move'?' (Echo +1)':''}. ${G.deck.length} cards left in the deck.`}
@@ -705,15 +737,28 @@ function render(){
   let say='',acts='';
   if(G.phase==='over'){say=`<strong>${G.result}</strong>`;acts=`<button class="go" data-a="new">Play again</button>`}
   else if(ai)say=G.phase==='draw'?'The computer is drawing a card…':`The computer is moving: move ${Math.min(G.used+1,G.total)} of ${G.total}.`;
-  else if(G.phase==='draw'){say=`Draw a card to start ${G.mode==='ai'?'your':'the'} turn.${inCheck(G,s)?' <strong>You are in check.</strong>':''}`;acts=`<button class="go" data-a="draw">Draw a card</button>`}
-  else if(G.phase==='choose'){say='Crown: choose how many moves to make.';acts=[1,2,3].map(n=>`<button class="go" data-n="${n}">${n} move${n>1?'s':''}</button>`).join('')}
-  else if(G.phase==='promote'){say='Promote your pawn to:';acts=[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']].map(([k,l])=>`<button class="go" data-p="${k}">${l}</button>`).join('')}
+  else if(G.phase==='draw'){say=`Draw a card to start ${G.mode==='ai'?'your':'the'} turn.${inCheck(G,s)?' <strong>You are in check.</strong>':''}`;say=`${inCheck(G,s)?'<strong>Check!</strong> ':''}Tap the deck to draw a card.`;acts=`<button class="go sr" data-a="draw">Draw a card</button>`}
+  else if(G.phase==='choose'){say='Crown: pick how many moves to make.';acts=[1,2,3].map(n=>`<button class="go" data-n="${n}" aria-label="${n} move${n>1?'s':''}">${n}</button>`).join('')}
+  else if(G.phase==='promote'){say='Pick what your pawn becomes.';acts=[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']].map(([k,l])=>`<button class="go piece" data-p="${k}" aria-label="${l}"></button>`).join('')}
   else say=`Move <strong>${G.used+1} of ${G.total}</strong>. Drag a ${ARMY[s]} piece to its square.${inCheck(G,s)?' <strong>Get out of check: the ringed pieces can.</strong>':''}`;
   $('say').innerHTML=say;$('acts').innerHTML=acts;
   $('log').innerHTML=G.log.map(t=>`<li>${t.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</li>`).join('');
   $('m-ai').className=G.mode==='ai'?'on':'';$('m-pvp').className=G.mode==='pvp'?'on':'';
   overUI();
 }
+/* ---------- choices that live in the scene ---------- */
+function placeActs(){
+  const a=$('acts'),n=a.querySelector('[data-n]'),p=a.querySelector('[data-p]');
+  a.classList.toggle('sronly',!n&&!p&&!!a.children.length&&[...a.children].every(b=>b.classList.contains('sr')));
+  if(!n&&!p){a.classList.remove('float');a.style.left=a.style.top='';return}
+  for(const b of a.querySelectorAll('button.piece:empty')){try{b.append(buildSprite(side()+b.dataset.p,1,2))}catch(e){}}
+  a.dataset.label=n?'How many moves?':'Promote to';a.classList.add('float');
+  let x,y;if(p&&G.promo){const v=toView(G.promo.t),q=bproj(-HALF+(v&7)*TS+TS/2,-HALF+(v>>3)*TS+TS/2,SLAB+70);x=q[0];y=q[1]}else{const q=proj(PILE.x,PILE.y,TRAY.z+66);x=q[0];y=q[1]}
+  const w=a.offsetWidth/2+8;x=Math.max(w,Math.min(innerWidth-w,x*ZOOM));y=Math.max(a.offsetHeight+14,y*ZOOM-12);
+  a.style.left=x+'px';a.style.top=y+'px';
+}
+new MutationObserver(()=>placeActs()).observe($('acts'),{childList:true});
+addEventListener('resize',()=>setTimeout(placeActs,60));
 /* ---------- end screen ---------- */
 let overKey='',overShut='',overT=0;
 function overUI(){
