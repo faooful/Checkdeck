@@ -129,7 +129,7 @@ ol.rl b{font-weight:800}
 @media(prefers-reduced-motion:reduce){.acts.float{animation:none}}
 .hud,.panel{transition:opacity .7s ease}
 .intro .hud,.intro .panel,.intro #netbar{opacity:0;pointer-events:none}
-#curtain{position:fixed;inset:0;z-index:80;background:var(--sand);display:grid;place-items:center;transition:opacity .9s ease;pointer-events:none}
+#curtain{position:fixed;inset:0;z-index:80;display:grid;place-items:center;transition:opacity .9s ease;pointer-events:none}
 #curtain b{font:700 clamp(40px,9vw,84px)/1 Fredoka,sans-serif;color:#fff8e7;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;transform:rotate(-3deg);text-shadow:0 8px 0 var(--ink)}
 #curtain.off{opacity:0}
 #skipintro{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;font:700 14px Fredoka,sans-serif;color:#fff8e7;background:rgba(43,29,26,.55);border-radius:99px;padding:6px 14px;pointer-events:none;opacity:0;transition:opacity .5s}
@@ -194,7 +194,7 @@ ol.rl b{font-weight:800}
 @media(max-width:600px){.card{--w:104px}.fan .card{--w:84px}.fan{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
 </style>
 </head>
-<body>
+<body class="intro">
 <canvas id="bd" aria-label="The board, the deck and the play pile in a forest clearing"></canvas>
 <header class="hud top">
   <div class="brand"><h1>Checkdeck</h1><p>Chess where a card decides your turn.</p></div>
@@ -240,7 +240,7 @@ ol.rl b{font-weight:800}
       <li>If your army runs out of legal moves part-way through a turn, after at least one move, the turn simply ends early.</li>
       <li>Castling and promotion work as in chess; you pick the promotion piece. En passant is only possible on the very next move after the double step.</li>
       <li><b>Piece points</b> on the turn sign show each army's material, counting pawn 1, knight 3, bishop 3, rook 5 and queen 9, with your own army first, the pieces each army has captured, and how far ahead or behind you are. It is only a guide, handy after a Flip.</li>
-      <li><b>Auto draw</b>, the switch by the deck, draws your card for you at the start of each turn. It starts off and is remembered on this device.</li>
+      <li><b>Auto draw</b>, the switch by the deck, draws your card for you at the start of each turn. The first card of a game is always drawn by hand. It starts off and is remembered on this device.</li>
       <li><b>Draws:</b> if the army that has to move has no legal move and is not in check, that is stalemate. It is checked when a turn starts and again after a Flip. Kings only is also a draw. Repetition and the fifty-move rule are not used.</li>
       <li>When the deck runs out, every card except the one in play is shuffled back in.</li>
     </ol>
@@ -716,9 +716,12 @@ function drawBoard(){
   list.sort((a,b)=>(a.top||0)-(b.top||0)||a.sy-b.sy);
   shx.setTransform(1,0,0,1,0,0);shx.clearRect(0,0,sh.width,sh.height);flat(shx);
   for(const d of list)shadowOf(shx,d.sx+d.up*.5,d.sy+d.up*.18,HEIGHT[d.p[1]]*.8*PS*d.qy,19*PS*d.qx);
-  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.27;ctx.drawImage(sh,0,0);ctx.globalAlpha=1;flat(ctx);
+  // in the opening shot the pieces wait until every sprite is made, then fade in together
+  const pa=intro?(intro.t0?Math.min(1,(now-intro.t0)/500):0):1;if(pa<=0)for(const d of list)pieceSprite(d.p);
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.27*pa;ctx.drawImage(sh,0,0);ctx.globalAlpha=1;flat(ctx);
   drawn=[];
-  for(const d of list){const lift=d.up+(d.i===G.sel&&!d.top?(reduce?8:8+6*Math.abs(Math.sin(now/170))):0);ctx.save();ctx.translate(d.sx,d.sy-lift);if(d.rot){ctx.translate(0,-d.piv);ctx.rotate(d.rot);ctx.translate(0,d.piv)}ctx.scale(PS*d.qx,PS*d.qy);{const sp=pieceSprite(d.p);if(sp){const T=ctx.getTransform();if(!d.rot&&d.qx===1&&d.qy===1&&Math.abs(64*T.a-sp.width)<1.2){ctx.setTransform(1,0,0,1,Math.round(T.e-32*T.a),Math.round(T.f-92*T.d));ctx.drawImage(sp,0,0)}else ctx.drawImage(sp,-32,-92,64,116)}}ctx.restore();if(d.i>=0)drawn.push({i:d.i,x:d.sx,y:d.sy-lift,h:HEIGHT[d.p[1]]*PS})}
+  if(pa>0)for(const d of list){ctx.globalAlpha=pa;const lift=d.up+(d.i===G.sel&&!d.top?(reduce?8:8+6*Math.abs(Math.sin(now/170))):0);ctx.save();ctx.translate(d.sx,d.sy-lift);if(d.rot){ctx.translate(0,-d.piv);ctx.rotate(d.rot);ctx.translate(0,d.piv)}ctx.scale(PS*d.qx,PS*d.qy);{const sp=pieceSprite(d.p);if(sp){const T=ctx.getTransform();if(!d.rot&&d.qx===1&&d.qy===1&&Math.abs(64*T.a-sp.width)<1.2){ctx.setTransform(1,0,0,1,Math.round(T.e-32*T.a),Math.round(T.f-92*T.d));ctx.drawImage(sp,0,0)}else ctx.drawImage(sp,-32,-92,64,116)}}ctx.restore();if(d.i>=0)drawn.push({i:d.i,x:d.sx,y:d.sy-lift,h:HEIGHT[d.p[1]]*PS})}
+  ctx.globalAlpha=1;
   // the drawn card arcs from the deck to the pile, flipping face-up on the way
   if(flying){const t=Math.min(1,(now-fly.t0)/fly.dur),e=t<.5?2*t*t:1-(-2*t+2)**2/2,z0=TRAY.z+dh*1.6,z1=TRAY.z+(pn-1)*1.6+1.6;
     const X=DECK.x+(PILE.x-DECK.x)*e,Y=DECK.y+(PILE.y-DECK.y)*e,Z=z0+(z1-z0)*e+90*Math.sin(Math.PI*e),fx=Math.cos(Math.PI*e);
@@ -727,7 +730,7 @@ function drawBoard(){
   flat(ctx);
   // count badge and a bobbing prompt over the deck
   if(!spin){const[wx,wy]=cardPt(DECK.x,DECK.y,DECK.r,(-CW/2+4)*CS,(CH/2-6)*CS),[bx,by]=proj(wx,wy,TRAY.z+dh*1.6);ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fillStyle='#fff8e7';ctx.fill();ink(ctx,2.4);ctx.font='700 13px Fredoka, Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=INK;ctx.fillText(G.deck.length,bx,by+1)}
-  if(G.phase==='draw'&&localTurn()&&!flying&&!spin&&!intro&&!autoDraw){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-44+(reduce?0:Math.sin(now/220)*4);
+  if(G.phase==='draw'&&localTurn()&&!flying&&!spin&&!intro&&!(autoDraw&&!firstDraw())){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-44+(reduce?0:Math.sin(now/220)*4);
     const bw=78,bh=34,r=bh/2,shape=dy=>{ctx.beginPath();ctx.moveTo(bx-bw/2+r,by-r+dy);ctx.lineTo(bx+bw/2-r,by-r+dy);ctx.arc(bx+bw/2-r,by+dy,r,-Math.PI/2,Math.PI/2);ctx.lineTo(bx+9,by+r+dy);ctx.lineTo(bx,by+r+12+dy);ctx.lineTo(bx-9,by+r+dy);ctx.lineTo(bx-bw/2+r,by+r+dy);ctx.arc(bx-bw/2+r,by+dy,r,Math.PI/2,Math.PI*1.5);ctx.closePath()};
     shape(3.5);ctx.fillStyle=INK;ctx.fill();ink(ctx,2.8);shape(0);ctx.fillStyle=COL.gold.m;ctx.fill();
     ctx.save();ctx.clip();ctx.fillStyle=COL.gold.l;ctx.fillRect(bx-bw/2,by-r,bw,9);ctx.fillStyle=COL.gold.d;ctx.fillRect(bx-bw/2,by+r-5,bw,20);ctx.fillStyle=COL.gold.m;ctx.beginPath();ctx.moveTo(bx-12,by+r-5);ctx.lineTo(bx+12,by+r-5);ctx.lineTo(bx,by+r+14);ctx.fill();ctx.restore();
@@ -818,11 +821,12 @@ function placeActs(){
 new MutationObserver(()=>placeActs()).observe($('acts'),{childList:true});
 addEventListener('resize',()=>setTimeout(placeActs,60));
 /* ---------- auto draw: off unless the player turns it on, and remembered on this device ---------- */
+const firstDraw=()=>G.pile.length<2&&G.deck.length>=31;
 let autoDraw=false,autoT=0;try{autoDraw=localStorage.getItem('checkdeck-autodraw')==='1'}catch(e){}
 function placeAuto(){const a=$('autod'),port=TRAY.w>TRAY.h,q=port?proj(DECK.x,TRAY.y+TRAY.h+34):proj(TRAY.x+TRAY.w+40,DECK.y-34),w=a.offsetWidth/2+6,hh=a.offsetHeight/2+8;
   a.style.left=Math.max(w,Math.min(innerWidth-w,q[0]*ZOOM))+'px';a.style.top=Math.max(hh,Math.min(innerHeight-hh,q[1]*ZOOM))+'px';a.setAttribute('aria-checked',autoDraw)}
-function autoTick(){placeAuto();clearTimeout(autoT);if(!autoDraw||intro||G.phase!=='draw'||!localTurn())return;
-  autoT=setTimeout(()=>{if(autoDraw&&!intro&&G.phase==='draw'&&localTurn()){if(spin||mv)autoTick();else drawCard()}},750)}
+function autoTick(){placeAuto();clearTimeout(autoT);if(!autoDraw||intro||G.phase!=='draw'||!localTurn()||firstDraw())return;
+  autoT=setTimeout(()=>{if(autoDraw&&!intro&&G.phase==='draw'&&localTurn()&&!firstDraw()){if(spin||mv)autoTick();else drawCard()}},750)}
 $('autod').addEventListener('click',()=>{autoDraw=!autoDraw;try{localStorage.setItem('checkdeck-autodraw',autoDraw?'1':'0')}catch(e){}render()});
 addEventListener('resize',()=>setTimeout(placeAuto,80));
 /* ---------- end screen ---------- */
@@ -1165,11 +1169,12 @@ layout();
    close view are made while the camera travels, so nothing pops in when it arrives. A tap skips it. */
 function endIntro(){if(!intro)return;clearTimeout(intro.t);intro=null;cv.style.transition='none';cv.style.transform='';lastFit='';layout();document.body.classList.remove('intro');$('curtain').classList.add('off');render()}
 function startIntro(){
-  const cur=$('curtain');if(reduce||innerWidth<50){cur.classList.add('off');return}
+  const cur=$('curtain');if(reduce||innerWidth<50){cur.classList.add('off');document.body.classList.remove('intro');return}
   intro={k:.5,t:0};document.body.classList.add('intro');lastFit='';layout();
   const it=intro,go=()=>{if(intro!==it)return;
     if(sprBusy||sprQ.length){setTimeout(go,60);return}
-    drawBoard();cur.classList.add('off');
+    it.t0=performance.now();{const fr=()=>{if(intro!==it)return;drawBoard();if(performance.now()-it.t0<560)requestAnimationFrame(fr)};fr()}
+    setTimeout(()=>cur.classList.add('off'),2700);
     cv.style.transformOrigin=it.c[0]+'px '+it.c[1]+'px';cv.style.transition='transform 4.2s cubic-bezier(.5,0,.15,1) .35s';cv.style.transform='scale('+1/it.k+')';
     let ready=false,timeUp=false;const done=()=>{if(ready&&timeUp&&intro===it)endIntro()};
     it.t=setTimeout(()=>{timeUp=true;done();setTimeout(()=>{if(intro===it)endIntro()},2500)},4650);
