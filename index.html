@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chuno</title>
-<meta name="claude:search" content="Chuno is a chess variant played with a deck of suited number and action cards: each turn you draw a card, and its number is how many chess moves you make. Rest cards skip your turn, Turncoat cards swap armies and turn the board around, and Crown cards let you pick. Cute cartoon toy-3D look with ink outlines and hard shadows: chunky chess pieces with little faces on a board in an autumn clearing. Play against the computer, two players on one screen, or online with a friend by sharing a room code.">
+<title>Checkdeck</title>
+<meta name="claude:search" content="Checkdeck is a chess variant played with a deck of number and action cards: each turn you draw a card, and its number is how many chess moves you make. Rest cards skip your turn, Turncoat cards swap armies and turn the board around, and Crown cards give one move with any piece on the board, even an opponent's. Cute cartoon toy-3D look with ink outlines and hard shadows: chunky toy chess pieces on a board in an autumn clearing. Play against the computer, two players on one screen, or online with a friend by sharing a room code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -168,7 +168,7 @@ ol.rl b{font-weight:800}
 <body>
 <canvas id="bd" aria-label="The board, the deck and the play pile in a forest clearing"></canvas>
 <header class="hud top">
-  <div class="brand"><h1>Chuno</h1><p>Chess where a card decides your turn.</p></div>
+  <div class="brand"><h1>Checkdeck</h1><p>Chess where a card decides your turn.</p></div>
   <div class="ctl">
     <div class="seg" role="group" aria-label="Opponent"><button id="m-ai">Vs computer</button><button id="m-pvp">Two players</button></div>
     <div class="seas" role="group" aria-label="Season"><span>Season</span><button data-season="spring" title="Spring" aria-label="Spring"></button><button data-season="summer" title="Summer" aria-label="Summer"></button><button data-season="autumn" title="Autumn" aria-label="Autumn"></button><button data-season="winter" title="Winter" aria-label="Winter"></button></div>
@@ -192,17 +192,17 @@ ol.rl b{font-weight:800}
 <div class="sheet" id="rules" hidden><div class="sheetin" role="dialog" aria-label="How to play"><button class="x" id="close">Close</button><div class="wrap rgrid">
   <div>
     <h2>The deck</h2>
-    <p>The deck and the play pile sit on the tray beside the board: tap the deck to draw. Thirty-two cards. Step cards come in four suits, Ember, Tide, Moss and Sun, each with three 1s, two 2s and one 3. Then three Rest, three Turncoat and two Crown cards.</p>
+    <p>The deck and the play pile sit on the tray beside the board: tap the deck to draw. Thirty-two cards: twelve 1s, eight 2s and four 3s, then three Rest, three Turncoat and two Crown cards.</p>
     <div class="fan" id="fan"></div>
     <p class="note">Cherry always moves first. In a game against the computer you start as Cherry, at the bottom of the board.</p>
   </div>
   <div>
     <h2>How a turn works</h2>
     <ol class="rl">
-      <li><b>Draw one card.</b> A Step card's number is exactly how many moves you make: a 1 is one move, a 3 is three. The suit colour is just decoration. Every move is compulsory. One piece may move more than once.</li>
+      <li><b>Draw one card.</b> A number card is exactly that many moves: a 1 is one move, a 3 is three. Every move is compulsory. One piece may move more than once.</li>
       <li><b>Rest</b> skips your turn. If you are in check you can't rest: make one move instead.</li>
       <li><b>Turncoat</b> swaps the armies: you now command the other side's pieces, the board turns round, and you make one move with your new army.</li>
-      <li><b>Crown</b> lets you choose 1, 2 or 3 moves.</li>
+      <li><b>Crown</b> gives you one move with any piece on the board, yours or your opponent's. A move with one of their pieces must be a legal chess move for their army, so it can't expose their king or capture yours, and whichever piece you move, your own king must not be in check afterwards. You can use it to escape check by moving the checking piece away. Checkmate is still judged by ordinary moves, before any card is drawn.</li>
       <li><b>Check ends your turn</b> at once, even with moves left. Kings are never captured, and no move may leave your own king in check, so if a turn starts in check the first move must escape it.</li>
       <li><b>Checkmate wins</b> as soon as it happens. You win by mating the army your opponent commands at that moment.</li>
       <li>If your army runs out of legal moves part-way through a turn, after at least one move, the turn simply ends early.</li>
@@ -228,13 +228,13 @@ const ICON={
  crown:'<path d="M3 18.5 2 7.5l5.5 4.5L12 4l4.5 8L22 7.5l-1 11z" fill="#ffd24a"/><path d="M3.2 18.5h17.6" fill="none"/>',
  knight:'<path d="M7 21.5c0-5 1.8-7 3.8-9-2 .3-3.6 1-4.8 0-1.2-1 0-3 1.7-5 2-2.6 4.2-4 7-4l1.2-2 1 3c2 2.2 3 5 3 9v8z" fill="#e2483d"/><circle cx="13.2" cy="7.6" r="1.1" fill="#2b1d1a" stroke="none"/>'};
 const icon=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>`;
-const cardName=c=>c.k==='n'?`${SUITS[c.c].n} ${c.n}`:c.k==='rest'?'Rest':c.k==='turn'?'Turncoat':'Crown';
+const cardName=c=>c.k==='n'?`a ${c.n}`:c.k==='rest'?'Rest':c.k==='turn'?'Turncoat':'Crown';
 function cardHTML(c,opt={}){
   if(!c)return `<div class="card empty"></div>`;
   if(c.k==='back')return `<div class="card back"><div class="mid"><div class="badge">${icon('knight')}</div></div></div>`;
-  if(c.k==='n'){const s=SUITS[c.c];return `<div class="card n" style="--c:var(${s.v})"><span class="co tl">${icon(c.c)}</span><div class="mid"><span class="big">${c.n}</span><span class="arr">${'<i></i>'.repeat(c.n)}</span></div><span class="co br">${icon(c.c)}</span>${opt.echo?'<div class="echo">Echo +1</div>':''}</div>`}
-  const ic={rest:['Rest','#8a5a9e'],turn:['Turncoat','#2fa3a8'],crown:['Crown','']}[c.k];
-  return `<div class="card act ${c.k==='crown'?'crown':''}" style="${ic[1]?'--c:'+ic[1]:''}"><div class="mid">${icon(c.k,'ico')}</div><div class="nm">${ic[0]}</div></div>`;
+  if(c.k==='n'){return `<div class="card n" style="--c:#3d4a6b"><span class="co tl" style="color:#2b1d1a;font-weight:700">${c.n}</span><div class="mid"><span class="big">${c.n}</span><span class="arr">${'<i></i>'.repeat(c.n)}</span></div><span class="co br" style="color:#2b1d1a;font-weight:700">${c.n}</span>${opt.echo?'<div class="echo">Echo +1</div>':''}</div>`}
+  const ic={rest:['Rest','#8a5a9e'],turn:['Turncoat','#2fa3a8'],crown:['Crown','#f6b62b']}[c.k];
+  return `<div class="card act" style="${ic[1]?'--c:'+ic[1]:''}"><div class="mid">${icon(c.k,'ico')}</div><div class="nm">${ic[0]}</div></div>`;
 }
 /* ---------- chess rules ---------- */
 const opp=s=>s==='w'?'b':'w';
@@ -283,13 +283,13 @@ function legal(S,s){
 const sqName=i=>'abcdefgh'[i&7]+(8-(i>>3));
 /* ---------- game state ---------- */
 let G,timer=null,mode='ai';
-const deckBuild=()=>{const d=[];for(let c=0;c<4;c++)for(const n of[1,1,1,2,2,3])d.push({k:'n',c,n});for(let i=0;i<3;i++)d.push({k:'rest'},{k:'turn'});d.push({k:'crown'},{k:'crown'});return shuffle(d)};
+const deckBuild=()=>{const d=[];for(let c=0;c<4;c++)for(const n of[1,1,1,2,2,3])d.push({k:'n',n});for(let i=0;i<3;i++)d.push({k:'rest'},{k:'turn'});d.push({k:'crown'},{k:'crown'});return shuffle(d)};
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newGame(md=mode){
   mode=md;const B=Array(64).fill('');const back='rnbqkbnr';
   for(let c=0;c<8;c++){B[c]='b'+back[c];B[8+c]='bp';B[48+c]='wp';B[56+c]='w'+back[c]}
   const deck=deckBuild();let i=deck.findIndex(c=>c.k==='n');const starter=deck.splice(i,1)[0];
-  G={mode,B,cs:{wK:true,wQ:true,bK:true,bQ:true},ep:-1,army:{1:'w',2:'b'},player:1,phase:'draw',total:0,used:0,deck,pile:[starter],sel:-1,last:null,log:[`Starter card: ${cardName(starter)}. Cherry draws first.`],promo:null,result:'',winner:'',kind:'',echo:false};
+  G={mode,B,cs:{wK:true,wQ:true,bK:true,bQ:true},ep:-1,army:{1:'w',2:'b'},player:1,phase:'draw',total:0,used:0,deck,pile:[starter],sel:-1,last:null,log:[`Starter card: ${cardName(starter)}. Cherry draws first.`],promo:null,result:'',winner:'',kind:'',crown:false,echo:false};
   render();tick();
 }
 const pname=p=>G.mode==='ai'?(p===1?'You':'Computer'):`Player ${p}`;
@@ -301,12 +301,15 @@ function drawCard(){
   const c=G.deck.pop(),prev=G.pile[G.pile.length-1];G.pile.push(c);G.echo=false;
   log(`${pname(G.player)} drew ${cardName(c)}.`);
   if(c.k==='n'){startMoves(c.n)}
-  else if(c.k==='crown'){G.phase='choose'}
+  else if(c.k==='crown'){G.crown=true;log('Crown: one move with any piece on the board.');startMoves(1)}
   else if(c.k==='rest'){if(inCheck(G,side())){log('No resting in check: make one move.');startMoves(1)}else{log(`${pname(G.player)} rests.`);endTurn()}}
   else{G.army={1:G.army[2],2:G.army[1]};log(`Turncoat! ${pname(1)} now ${G.mode==='ai'?'command':'commands'} ${ARMY[G.army[1]]}, ${pname(2)} ${ARMY[G.army[2]]}.`);flipAnim();startMoves(1)}
   startFly(c);render();tick();
 }
-function startMoves(n){G.total=n;G.used=0;G.phase='move';G.sel=-1;settle(side())}
+function startMoves(n){G.total=n;G.used=0;G.phase='move';G.sel=-1;if(G.crown&&movesNow().length)return;G.crown=false;settle(side())}
+/* what may be moved right now. Under a Crown that is any piece: your own army's legal moves, plus any legal move
+   of the other army that does not leave your own king in check */
+function movesNow(){const s=side();if(!G.crown)return legal(G,s);const e=opp(s);return legal(G,s).concat(legal(G,e).filter(m=>!inCheck(apply(G,m),s)))}
 /* the game ends here: winner is the winning army ('' for a draw), so it reads right from either seat online */
 function finish(winner,kind,text){G.phase='over';G.winner=winner;G.kind=kind;G.result=text;G.sel=-1;G.promo=null;log(text)}
 /* army s has to move now: with no legal move that is checkmate when in check, stalemate when not */
@@ -320,13 +323,13 @@ function settle(s){
 }
 function choose(n){if(G.phase!=='choose')return;log(`Crown: ${n} move${n>1?'s':''}.`);startMoves(n);render();tick()}
 function doMove(m,promo='q'){
-  const s=side(),p=G.B[m.f];const n=apply(G,m,promo);
+  const s=side(),p=G.B[m.f],ps=p[0];const n=apply(G,m,promo);G.crown=false;
   let txt=m.cas?(m.cas==='K'?'O-O':'O-O-O'):`${p[1]==='p'?'':p[1].toUpperCase()}${sqName(m.f)}${n.cap?'x':'-'}${sqName(m.t)}${m.pr?'='+promo.toUpperCase():''}`;
-  if(!reduce){const row=m.f>>3;mv={from:m.f,to:m.t,t0:performance.now(),dur:430,cap:n.cap||'',capSq:m.ep?m.t+(s==='w'?8:-8):m.t,rf:m.cas?(m.cas==='K'?row*8+7:row*8):-1,rt:m.cas?(m.cas==='K'?row*8+5:row*8+3):-1}}
+  if(!reduce){const row=m.f>>3;mv={from:m.f,to:m.t,t0:performance.now(),dur:430,cap:n.cap||'',capSq:m.ep?m.t+(ps==='w'?8:-8):m.t,rf:m.cas?(m.cas==='K'?row*8+7:row*8):-1,rt:m.cas?(m.cas==='K'?row*8+5:row*8+3):-1}}
   G.B=n.B;G.cs=n.cs;G.ep=n.ep;G.last=[m.f,m.t];G.sel=-1;G.used++;G.promo=null;
   const e=opp(s),chk=inCheck(G,e),em=legal(G,e);
-  if(chk&&!em.length){log(`${ARMY[s]}: ${txt}#`);settle(e);render();return}
-  log(`${ARMY[s]}: ${txt}${chk?'+':''}`);
+  if(chk&&!em.length){log(`${ARMY[ps]}: ${txt}#`);settle(e);render();return}
+  log(`${ARMY[ps]}: ${txt}${chk?'+':''}`);
   if(onlyKings()){finish('','kings','Draw: only kings are left.');render();return}
   if(chk){log('Check ends the turn.');endTurn()}
   else if(G.used>=G.total)endTurn();
@@ -335,13 +338,13 @@ function doMove(m,promo='q'){
 }
 const onlyKings=()=>G.B.every(p=>!p||p[1]==='k');
 function endTurn(){
-  G.player=3-G.player;G.phase='draw';G.total=0;G.used=0;G.sel=-1;
+  G.player=3-G.player;G.phase='draw';G.total=0;G.used=0;G.sel=-1;G.crown=false;
   settle(side());
 }
 /* ---------- computer player ---------- */
 function score(S,s){let v=0;S.B.forEach((p,i)=>{if(!p)return;const r=i>>3,c=i&7;let x=VAL[p[1]]+(p[1]!=='k'&&p[1]!=='q'?(3.5-Math.abs(3.5-c))*.03+(3.5-Math.abs(3.5-r))*.02:0);if(p[1]==='p')x+=(p[0]==='w'?6-r:r-1)*.06;v+=p[0]===s?x:-x});return v}
 function bestMove(){
-  const s=side(),e=opp(s),ms=legal(G,s);let best=null,bv=-1e9;
+  const s=side(),e=opp(s),ms=movesNow();let best=null,bv=-1e9;
   for(const m of ms){const n=apply(G,m);let v=score(n,s)+Math.random()*.08;
     const ck=attacked(n.B,kingSq(n.B,e),s);
     if(ck){if(!legal(n,e).length)v+=1000;else v+=.25}
@@ -567,7 +570,7 @@ for(const k in ICON){const im=new Image();im.onload=()=>{texC={};drawBoard()};im
 document.fonts?.load('700 60px Fredoka').then(()=>{texC={};drawBoard()}).catch(()=>{});
 const CW=84,CH=118;
 function cardTex(card){
-  const q=Math.min(8,Math.max(3,Math.ceil(SC*CS))),key=card.k+(card.c??'')+(card.n??'')+'@'+q;if(texC[key])return texC[key];
+  const q=Math.min(8,Math.max(3,Math.ceil(SC*CS))),key=card.k+(card.n??'')+'@'+q;if(texC[key])return texC[key];
   const t=document.createElement('canvas');t.width=CW*q;t.height=CH*q;const c=t.getContext('2d');c.scale(q,q);c.lineJoin='round';
   const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)},im=(k,x,y,s)=>{const i=IMG[k];if(i&&i.complete&&i.naturalWidth)c.drawImage(i,x-s/2,y-s/2,s,s)};
   const st=(w,col=INK)=>{c.lineWidth=w;c.strokeStyle=col;c.stroke()};
@@ -575,11 +578,11 @@ function cardTex(card){
     for(let d=drop;d>=0;d-=.5){c.strokeText(s,x,y+d);c.fillText(s,x,y+d)}c.fillStyle='#fff';c.fillText(s,x,y);
     c.save();c.beginPath();c.rect(x-px,y+px*.12,px*2,px);c.clip();c.fillStyle='rgba(43,29,26,.13)';c.fillText(s,x,y);c.restore()};
   const badge=(x,y,r,k,s)=>{c.beginPath();c.arc(x,y+1.2,r,0,7);c.fillStyle=INK;c.fill();c.beginPath();c.arc(x,y,r,0,7);c.fillStyle='#fff8e7';c.fill();st(1.7);if(k!=null)im(k,x,y,s)};
-  const col=card.k==='n'?SUITCOL[card.c]:card.k==='rest'?'#8a5a9e':card.k==='turn'?'#2fa3a8':card.k==='crown'?'#f6b62b':'#7a3b2a';
+  const col=card.k==='n'?'#3d4a6b':card.k==='rest'?'#8a5a9e':card.k==='turn'?'#2fa3a8':card.k==='crown'?'#f6b62b':'#7a3b2a';
   // the paper, then the printed panel set into it
   rr(1.5,1.5,CW-3,CH-3,10);c.fillStyle='#fff8e7';c.fill();
   rr(6,6,CW-12,CH-12,6.5);
-  if(card.k==='crown'){const g=c.createConicGradient(Math.PI/4,CW/2,CH/2);[[0,'#f6b62b'],[.25,'#f6b62b'],[.25,'#3faa63'],[.5,'#3faa63'],[.5,'#2f8fd8'],[.75,'#2f8fd8'],[.75,'#ef5a3c'],[1,'#ef5a3c']].forEach(([o,k])=>g.addColorStop(o,k));c.fillStyle=g}else c.fillStyle=col;
+  c.fillStyle=col;
   c.fill();c.save();c.clip();
   if(card.k==='back'){c.fillStyle='rgba(255,236,200,.2)';for(let y=10;y<CH;y+=8)for(let x=(y/8|0)%2?10:14;x<CW;x+=8){c.beginPath();c.moveTo(x,y-2.2);c.lineTo(x+2.2,y);c.lineTo(x,y+2.2);c.lineTo(x-2.2,y);c.fill()}}
   else{c.fillStyle='rgba(255,255,255,.17)';c.beginPath();c.moveTo(0,0);c.lineTo(CW*.62,0);c.lineTo(0,CH*.5);c.fill();
@@ -590,7 +593,7 @@ function cardTex(card){
   rr(6,6,CW-12,CH-12,6.5);st(1.8);
   rr(1.5,1.5,CW-3,CH-3,10);st(3);
   if(card.k==='n'){
-    for(const[x,y]of[[17,18],[CW-17,CH-18]])badge(x,y,8.2,card.c,12);
+    for(const[x,y,r]of[[17,18,0],[CW-17,CH-18,Math.PI]]){badge(x,y,8.2);c.save();c.translate(x,y);c.rotate(r);c.font='700 12px Fredoka, Nunito, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=INK;c.fillText(card.n,0,.8);c.restore()}
     txt(String(card.n),CW/2,CH/2-6,56,6.5,4);
     const n=card.n,y=CH/2+27;for(let i=0;i<n;i++){const x=CW/2+(i-(n-1)/2)*12.5;for(const d of[1.6,0]){c.beginPath();c.moveTo(x-4,y-5.5+d);c.lineTo(x+5.2,y+d);c.lineTo(x-4,y+5.5+d);c.closePath();c.fillStyle=d?INK:'#fff';c.fill();st(1.7)}}}
   else if(card.k==='back'){rr(10,10,CW-20,CH-20,4);st(1,'rgba(255,236,200,.55)');c.beginPath();c.arc(CW/2,CH/2+2,23,0,7);c.fillStyle=INK;c.fill();c.beginPath();c.arc(CW/2,CH/2,23,0,7);c.fillStyle='#fff8e7';c.fill();st(2.4);c.beginPath();c.arc(CW/2,CH/2,18.5,0,7);st(1.1,'rgba(43,29,26,.3)');im('knight',CW/2,CH/2,29)}
@@ -646,7 +649,7 @@ function drawBoard(){
     for(let i=0;i<n;i++){const cy=PILE.y+(i-(n-1)/2)*33,used=i<G.used,zt=TRAY.z+(used?2:6.5);
       const disc=(z,col,lw)=>{plane(ctx,z);ctx.beginPath();ctx.arc(cxp,cy,13.5,0,7);ctx.fillStyle=col;ctx.fill();ink(ctx,lw)};
       if(!used){plane(ctx,TRAY.z);ctx.beginPath();ctx.ellipse(cxp+5,cy+3,14,13,0,0,7);ctx.fillStyle='rgba(43,29,26,.25)';ctx.fill()}
-      for(let z=TRAY.z+.5;z<zt;z+=1)disc(z,used?'#b99a6c':BASE[s].m,2.2);disc(zt,used?'#e3cfa6':COL[s].m,2.2);
+      for(let z=TRAY.z+.5;z<zt;z+=1)disc(z,used?'#b99a6c':BASE[s].m,2.2);disc(zt,used?'#e3cfa6':G.crown?COL.gold.m:COL[s].m,2.2);
       if(!used){ctx.beginPath();ctx.arc(cxp-3,cy-3.5,8.5,3.4,5.2);ctx.lineWidth=2.6;ctx.strokeStyle=COL[s].l;ctx.lineCap='round';ctx.stroke()}
       ctx.save();ctx.translate(cxp,cy);ctx.rotate(-YAW);ctx.font='700 15px Fredoka, Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=used?'#a08660':'#fff';if(!used){ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.strokeText(i+1,0,1)}ctx.fillText(i+1,0,1);ctx.restore()}}
   const dh=deckH();edgeStack(ctx,DECK.x,DECK.y,TRAY.z,dh,DECK.r);
@@ -657,8 +660,8 @@ function drawBoard(){
   if(G.last)G.last.forEach(i=>tint(i,'rgba(255,205,60,.55)'));
   for(const s of'wb'){const k=kingSq(G.B,s);if(k>=0&&inCheck(G,s))tint(k,'rgba(235,60,45,.5)')}
   let targets=[];
-  if(G.phase==='move'&&G.sel<0&&!drag&&localTurn()&&inCheck(G,side())){for(const f of new Set(legal(G,side()).map(m=>m.f))){const[x,y]=tileXY(f);ctx.beginPath();ctx.roundRect(x+4,y+4,TS-8,TS-8,9);ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([])}}
-  if(G.sel>=0){const[x,y]=tileXY(G.sel);ctx.beginPath();ctx.roundRect(x+3,y+3,TS-6,TS-6,9);ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();ink(ctx,2.4);targets=legal(G,side()).filter(m=>m.f===G.sel)}
+  if(G.phase==='move'&&G.sel<0&&!drag&&localTurn()&&inCheck(G,side())){for(const f of new Set(movesNow().map(m=>m.f))){const[x,y]=tileXY(f);ctx.beginPath();ctx.roundRect(x+4,y+4,TS-8,TS-8,9);ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([])}}
+  if(G.sel>=0){const[x,y]=tileXY(G.sel);ctx.beginPath();ctx.roundRect(x+3,y+3,TS-6,TS-6,9);ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();ink(ctx,2.4);targets=movesNow().filter(m=>m.f===G.sel)}
   for(const m of targets){const[x,y]=tileXY(m.t);ctx.beginPath();if(G.B[m.t]||m.ep){ctx.arc(x+TS/2,y+TS/2,23,0,7);ctx.lineWidth=5;ctx.strokeStyle='#ef5a3c';ctx.stroke()}else{ctx.arc(x+TS/2,y+TS/2,7,0,7);ctx.fillStyle='#fff';ctx.fill();ink(ctx,2.2)}}
   // pieces with their shadows
   // a moved piece is picked up, carried in an arc and dropped with a little squash
@@ -703,7 +706,7 @@ let drag=null;
 const evPt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H]};
 const tileAt=(px,py)=>{const[X,Y]=unproj(px,py,SLAB),c=Math.floor((X+HALF)/TS),rw=Math.floor((Y+HALF)/TS);return c>=0&&c<8&&rw>=0&&rw<8?toView(rw*8+c):-1};
 function tryMove(from,to,dropped,wob){
-  const m=legal(G,side()).find(m=>m.f===from&&m.t===to);if(!m)return false;
+  const m=movesNow().find(m=>m.f===from&&m.t===to);if(!m)return false;
   if(m.pr){G.sel=from;G.promo=m;G.phase='promote';render();return true}
   doMove(m);if(dropped&&mv){mv.t0=performance.now()-mv.dur;mv.wob=wob||0}return true;
 }
@@ -714,7 +717,7 @@ cv.addEventListener('pointerdown',ev=>{
   const s=side();let i=tileAt(px,py);
   if(i>=0&&G.sel>=0&&G.sel!==i&&tryMove(G.sel,i,false))return;
   for(let k=drawn.length-1;k>=0;k--){const d=drawn[k];if(Math.abs(px-d.x)<=18&&py<=d.y+10&&py>=d.y-d.h-4){i=d.i;break}}
-  if(i>=0&&G.B[i]&&G.B[i][0]===s){drag={i,px,py,x0:px,y0:py,moved:false,was:G.sel===i};G.sel=i;try{cv.setPointerCapture(ev.pointerId)}catch(e){}}
+  if(i>=0&&G.B[i]&&(G.B[i][0]===s||G.crown)){drag={i,px,py,x0:px,y0:py,moved:false,was:G.sel===i};G.sel=i;try{cv.setPointerCapture(ev.pointerId)}catch(e){}}
   else G.sel=-1;
   render();
 });
@@ -745,6 +748,7 @@ function render(){
   else if(G.phase==='draw'){say=`Draw a card to start ${G.mode==='ai'?'your':'the'} turn.${inCheck(G,s)?' <strong>You are in check.</strong>':''}`;say=`${inCheck(G,s)?'<strong>Check!</strong> ':''}Tap the deck to draw a card.`;acts=`<button class="go sr" data-a="draw">Draw a card</button>`}
   else if(G.phase==='choose'){say='Crown: pick how many moves to make.';acts=[1,2,3].map(n=>`<button class="go" data-n="${n}" aria-label="${n} move${n>1?'s':''}">${n}</button>`).join('')}
   else if(G.phase==='promote'){say='Pick what your pawn becomes.';acts=[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']].map(([k,l])=>`<button class="go piece" data-p="${k}" aria-label="${l}"></button>`).join('')}
+  else if(G.crown)say=`<strong>Crown:</strong> move any one piece, yours or theirs.${inCheck(G,s)?' <strong>You must end out of check.</strong>':''}`;
   else say=`Move <strong>${G.used+1} of ${G.total}</strong>. Drag a ${ARMY[s]} piece to its square.${inCheck(G,s)?' <strong>Get out of check: the ringed pieces can.</strong>':''}`;
   $('say').innerHTML=say;$('acts').innerHTML=acts;
   $('log').innerHTML=G.log.map(t=>`<li>${t.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</li>`).join('');
@@ -756,7 +760,7 @@ function placeActs(){
   const a=$('acts'),n=a.querySelector('[data-n]'),p=a.querySelector('[data-p]');
   a.classList.toggle('sronly',!n&&!p&&!!a.children.length&&[...a.children].every(b=>b.classList.contains('sr')));
   if(!n&&!p){a.classList.remove('float');a.style.left=a.style.top='';return}
-  for(const b of a.querySelectorAll('button.piece:empty')){try{b.append(buildSprite(side()+b.dataset.p,1,2))}catch(e){}}
+  for(const b of a.querySelectorAll('button.piece:empty')){try{b.append(buildSprite((G.promo?G.B[G.promo.f][0]:side())+b.dataset.p,1,2))}catch(e){}}
   a.dataset.label=n?'How many moves?':'Promote to';a.classList.add('float');
   let x,y;if(p&&G.promo){const v=toView(G.promo.t),q=bproj(-HALF+(v&7)*TS+TS/2,-HALF+(v>>3)*TS+TS/2,SLAB+70);x=q[0];y=q[1]}else{const q=proj(PILE.x,PILE.y,TRAY.z+66);x=q[0];y=q[1]}
   const w=a.offsetWidth/2+8;x=Math.max(w,Math.min(innerWidth-w,x*ZOOM));y=Math.max(a.offsetHeight+14,y*ZOOM-12);
@@ -797,7 +801,7 @@ $('rules').addEventListener('click',e=>{if(e.target.id==='rules')$('rules').hidd
 addEventListener('keydown',e=>{if(e.key==='Escape')$('rules').hidden=true});
 $('m-ai').addEventListener('click',()=>newGame('ai'));
 $('m-pvp').addEventListener('click',()=>newGame('pvp'));
-$('fan').innerHTML=[[{k:'n',c:0,n:1},'Ember 1'],[{k:'n',c:1,n:2},'Tide 2'],[{k:'n',c:2,n:3},'Moss 3'],[{k:'n',c:3,n:2},'Sun 2'],[{k:'rest'},'Skip your turn'],[{k:'turn'},'Swap armies, 1 move'],[{k:'crown'},'Choose 1–3'],[{k:'back'},'Card back']].map(([c,l])=>`<figure>${cardHTML(c)}<figcaption>${l}</figcaption></figure>`).join('');
+$('fan').innerHTML=[[{k:'n',n:1},'One move'],[{k:'n',n:2},'Two moves'],[{k:'n',n:3},'Three moves'],[{k:'rest'},'Skip your turn'],[{k:'turn'},'Swap armies, 1 move'],[{k:'crown'},'Move any piece'],[{k:'back'},'Card back']].map(([c,l])=>`<figure>${cardHTML(c)}<figcaption>${l}</figcaption></figure>`).join('');
 /* ---------- online play: two browsers joined by a room code, through a free public message relay ----------
    The host's browser is the referee: it shuffles, draws and checks every move, then sends the position.
    The guest only sends what they want to do. Each side sees itself as local player 1, so the guest's
@@ -878,7 +882,7 @@ function fromGuest(m){
   else if(G.player===2){
     if(m.t==='draw')hostDraw();
     else if(m.t==='choose'&&G.phase==='choose'&&[1,2,3].includes(m.n))_choose(m.n);
-    else if(m.t==='move'&&G.phase==='move'){const mv=legal(G,side()).find(x=>x.f===m.f&&x.t===m.to);if(mv)_move(mv,['q','r','b','n'].includes(m.promo)?m.promo:'q')}
+    else if(m.t==='move'&&G.phase==='move'){const mv=movesNow().find(x=>x.f===m.f&&x.t===m.to);if(mv)_move(mv,['q','r','b','n'].includes(m.promo)?m.promo:'q')}
   }
   if(NET.sends===before)push(true);   // always answer, so the guest is never left waiting
 }
