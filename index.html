@@ -127,6 +127,13 @@ ol.rl b{font-weight:800}
 .acts.float button.piece canvas{height:56px;width:auto;display:block;margin:auto;pointer-events:none}
 @keyframes floatin{0%{transform:translate(-50%,-80%) scale(.5);opacity:0}100%{transform:translate(-50%,-100%) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.acts.float{animation:none}}
+.hud,.panel{transition:opacity .7s ease}
+.intro .hud,.intro .panel,.intro #netbar{opacity:0;pointer-events:none}
+#curtain{position:fixed;inset:0;z-index:80;background:var(--sand);display:grid;place-items:center;transition:opacity .9s ease;pointer-events:none}
+#curtain b{font:700 clamp(40px,9vw,84px)/1 Fredoka,sans-serif;color:#fff8e7;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;transform:rotate(-3deg);text-shadow:0 8px 0 var(--ink)}
+#curtain.off{opacity:0}
+#skipintro{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;font:700 14px Fredoka,sans-serif;color:#fff8e7;background:rgba(43,29,26,.55);border-radius:99px;padding:6px 14px;pointer-events:none;opacity:0;transition:opacity .5s}
+.intro #skipintro{opacity:1}
 .over[hidden]{display:none}
 .over{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(43,29,26,.38)}
 .overin{position:relative;width:min(400px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:26px;box-shadow:8px 10px 0 rgba(43,29,26,.4);padding:70px 22px 22px;text-align:center;animation:overin .5s cubic-bezier(.2,1.5,.4,1) both}
@@ -182,6 +189,7 @@ ol.rl b{font-weight:800}
     <div id="say"></div>
     <div class="acts" id="acts"></div>
   </section>
+<div id="curtain"><b>Checkdeck</b></div><div id="skipintro">Tap to skip</div>
 <div class="banner" id="banner" hidden></div>
 <div class="over" id="over" hidden><div class="overin" role="dialog" aria-labelledby="overh">
   <div class="overart" id="overart"></div>
@@ -522,14 +530,15 @@ function buildBg(){
     for(let yy=y-r*1.3;yy<y+r*1.3;yy+=7)for(let xx=x-r*1.3+((yy/7|0)%2)*3.5;xx<x+r*1.3;xx+=7){c.beginPath();c.arc(xx,yy,1.1,0,7);c.fill()}c.restore()}
   flat(c);
   for(let i=0;i<W*H/300;i++){const x=rnd()*W,y=rnd()*H;if(rnd()<.06){c.beginPath();c.moveTo(x,y);c.lineTo(x+2+rnd()*3,y-1-rnd()*2);c.lineWidth=1.3;c.strokeStyle='rgba(43,29,26,.55)';c.stroke()}else{c.fillStyle=S.speck;c.beginPath();c.arc(x,y,.6+rnd()*1.1,0,7);c.fill()}}
-  // tufts and tiny mushrooms dotted round the clearing
+  // tufts and tiny mushrooms dotted round the clearing (seeded apart from the screen-sized speckle above)
+  rs=911;
   const props=[];
   for(let i=0;i<90;i++){const a=rnd()*6.283,d=270+rnd()*190,x=60+d*Math.cos(a),y=d*Math.sin(a);if(inBoard(x,y,54)||inTray(x,y,46))continue;const[px,py]=proj(x,y);
     props.push(rnd()<.3?[px,py,1.25+rnd()*.5,'mu',rnd()<.4]:[px,py,1+rnd()*.35,'tu',0])}
   // trees ring the clearing; one in front of the board or tray is never allowed to hide it
   const deco=[];
   const cs=[[0,0],[W,0],[0,H+120],[W,H+120]].map(([a,b])=>unproj(a,b)),xs=cs.map(p=>p[0]),ys=cs.map(p=>p[1]);
-  for(let X=Math.min(...xs)-80;X<=Math.max(...xs)+80;X+=50)for(let Y=Math.min(...ys)-80;Y<=Math.max(...ys)+80;Y+=50){const x=X+(rnd()-.5)*36,y=Y+(rnd()-.5)*36,d=Math.hypot(x-60,y);if(d<410||rnd()<(d<520?.45:.12))continue;
+  for(let X=Math.floor((Math.min(...xs)-80)/50)*50;X<=Math.max(...xs)+80;X+=50)for(let Y=Math.floor((Math.min(...ys)-80)/50)*50;Y<=Math.max(...ys)+80;Y+=50){rs=(Math.abs((X*73856093)^(Y*19349663))%2147483000)+7;rnd();rnd();const x=X+(rnd()-.5)*36,y=Y+(rnd()-.5)*36,d=Math.hypot(x-60,y);if(d<410||rnd()<(d<520?.45:.12))continue;
     if(inBoard(x,y,40)||inTray(x,y,40))continue;const[sx,sy]=proj(x,y);if(sx<-40||sx>W+40||sy<0||sy>H+100)continue;const k=1.4+rnd()*.6;
     let ok=true;for(let hh=0;hh<=90*k&&ok;hh+=10)for(const dx of[-24*k,0,24*k]){const[X2,Y2]=unproj(sx+dx,sy-hh);if(inBoard(X2,Y2,20)||inTray(X2,Y2,24)){ok=false;break}}
     if(!ok)continue;const r=rnd();deco.push([sx,sy,k,r<.4?'pd':r<.62?'po':r<.93?'rd':'st',(rnd()*1e6|0)+1])}
@@ -612,13 +621,13 @@ function startFly(card){if(reduce)return;fly={card,t0:performance.now(),dur:720}
 const deckH=()=>Math.min(14,Math.ceil(G.deck.length/2.5));
 /* frame */
 const sh=document.createElement('canvas'),shx=sh.getContext('2d');
-let lastFit='';
+let lastFit='',intro=null;
 function layout(){
   const vw=innerWidth,vh=innerHeight,dpr=Math.min(2,devicePixelRatio||1),A=vw/vh,port=A<.85,bar=A<1.45;
   document.body.classList.toggle('bar',bar);
   const hb=document.querySelector('.hud.top').getBoundingClientRect(),pb=$('panel').getBoundingClientRect();
   const fx0=8,fx1=vw-8,fy0=bar?hb.bottom-6:12,fy1=bar?pb.top-6:vh-8;
-  const key=[vw,vh,fy0|0,fy1|0,dpr].join();if(key===lastFit)return;lastFit=key;
+  const key=[vw,vh,fy0|0,fy1|0,dpr,intro?1:0].join();if(key===lastFit)return;lastFit=key;
   if(port){TRAY={x:-190,y:272,w:380,h:180,z:8};DECK={x:-95,y:362,r:-YAW+.05};PILE={x:95,y:362}}
   else{TRAY={x:272,y:-120,w:180,h:380,z:8};DECK={x:362,y:-22,r:-YAW+.05};PILE={x:362,y:160}}
   // fit the board, the pieces and the tray as large as the free space allows
@@ -630,6 +639,7 @@ function layout(){
   ZOOM=Math.max(.3,Math.min(2.4,(fx1-fx0)/bw,(fy1-fy0)/bh));SC=dpr*ZOOM;W=vw/ZOOM;H=vh/ZOOM;
   const spare=(fx1-fx0)-bw*ZOOM,left=fx0+(bar?spare/2:spare>330?330+(spare-330)/2:spare),top=fy0+((fy1-fy0)-bh*ZOOM)/2;
   OX=left/ZOOM-minx;OY=top/ZOOM-miny;
+  if(intro){intro.c=[OX*ZOOM,OY*ZOOM];intro.R=Math.min(3.2,Math.max(1,SC*PS));const k=intro.k;ZOOM*=k;SC=dpr*ZOOM;W=vw/ZOOM;H=vh/ZOOM;OX/=k;OY/=k}
   cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);sh.width=cv.width;sh.height=cv.height;buildBg();if(G)drawBoard();
 }
 addEventListener('resize',()=>requestAnimationFrame(layout));
@@ -691,7 +701,7 @@ function drawBoard(){
   flat(ctx);
   // count badge and a bobbing prompt over the deck
   if(!spin){const[wx,wy]=cardPt(DECK.x,DECK.y,DECK.r,(-CW/2+4)*CS,(CH/2-6)*CS),[bx,by]=proj(wx,wy,TRAY.z+dh*1.6);ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fillStyle='#fff8e7';ctx.fill();ink(ctx,2.4);ctx.font='700 13px Fredoka, Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=INK;ctx.fillText(G.deck.length,bx,by+1)}
-  if(G.phase==='draw'&&localTurn()&&!flying&&!spin){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-44+(reduce?0:Math.sin(now/220)*4);
+  if(G.phase==='draw'&&localTurn()&&!flying&&!spin&&!intro){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-44+(reduce?0:Math.sin(now/220)*4);
     const bw=78,bh=34,r=bh/2,shape=dy=>{ctx.beginPath();ctx.moveTo(bx-bw/2+r,by-r+dy);ctx.lineTo(bx+bw/2-r,by-r+dy);ctx.arc(bx+bw/2-r,by+dy,r,-Math.PI/2,Math.PI/2);ctx.lineTo(bx+9,by+r+dy);ctx.lineTo(bx,by+r+12+dy);ctx.lineTo(bx-9,by+r+dy);ctx.lineTo(bx-bw/2+r,by+r+dy);ctx.arc(bx-bw/2+r,by+dy,r,Math.PI/2,Math.PI*1.5);ctx.closePath()};
     shape(3.5);ctx.fillStyle=INK;ctx.fill();ink(ctx,2.8);shape(0);ctx.fillStyle=COL.gold.m;ctx.fill();
     ctx.save();ctx.clip();ctx.fillStyle=COL.gold.l;ctx.fillRect(bx-bw/2,by-r,bw,9);ctx.fillStyle=COL.gold.d;ctx.fillRect(bx-bw/2,by+r-5,bw,20);ctx.fillStyle=COL.gold.m;ctx.beginPath();ctx.moveTo(bx-12,by+r-5);ctx.lineTo(bx+12,by+r-5);ctx.lineTo(bx,by+r+14);ctx.fill();ctx.restore();
@@ -1104,7 +1114,26 @@ addEventListener('hashchange',()=>{const m=/^#room-([A-Za-z0-9]{5})$/.exec(locat
 /* ---------- boot ---------- */
 window.claude?.hot?.snapshot?.(()=>G);
 layout();
-const start=d=>{if(d&&d.B&&d.army){G=d;mode=G.mode;render();tick()}else newGame('ai')};
+/* opening shot: the clearing from further off, then a slow move in to the board. The sharp pieces for the
+   close view are made while the camera travels, so nothing pops in when it arrives. A tap skips it. */
+function endIntro(){if(!intro)return;clearTimeout(intro.t);intro=null;cv.style.transition='none';cv.style.transform='';lastFit='';layout();document.body.classList.remove('intro');$('curtain').classList.add('off');render()}
+function startIntro(){
+  const cur=$('curtain');if(reduce||innerWidth<50){cur.classList.add('off');return}
+  intro={k:.5,t:0};document.body.classList.add('intro');lastFit='';layout();
+  const it=intro,go=()=>{if(intro!==it)return;
+    if(sprBusy||sprQ.length){setTimeout(go,60);return}
+    drawBoard();cur.classList.add('off');
+    cv.style.transformOrigin=it.c[0]+'px '+it.c[1]+'px';cv.style.transition='transform 4.2s cubic-bezier(.5,0,.15,1) .35s';cv.style.transform='scale('+1/it.k+')';
+    let ready=false,timeUp=false;const done=()=>{if(ready&&timeUp&&intro===it)endIntro()};
+    it.t=setTimeout(()=>{timeUp=true;done();setTimeout(()=>{if(intro===it)endIntro()},2500)},4650);
+    const todo=[...new Set(G.B.filter(Boolean))],next=()=>{if(intro!==it)return;const p=todo.pop();if(!p){ready=true;done();return}
+      const key=p+(p[1]==='n'?bottom():'')+'@'+it.R.toFixed(3);if(!spr[key])spr[key]=buildSprite(p,it.R,2);setTimeout(next,30)};
+    setTimeout(next,500)};
+  drawBoard();setTimeout(go,80);
+}
+addEventListener('pointerdown',e=>{if(intro){e.stopPropagation();e.preventDefault();endIntro()}},true);
+addEventListener('keydown',e=>{if(intro)endIntro()},true);
+const start=d=>{if(d&&d.B&&d.army){G=d;mode=G.mode;render();tick()}else newGame('ai');startIntro()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
