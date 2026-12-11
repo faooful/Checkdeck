@@ -520,6 +520,8 @@ function layout(){
   cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);sh.width=cv.width;sh.height=cv.height;buildBg();if(G)drawBoard();
 }
 addEventListener('resize',()=>requestAnimationFrame(layout));
+// is it the person at this screen who acts now? (not the computer, and not the other player online)
+const localTurn=()=>{try{return G.mode==='ai'?G.player===1:G.mode==='net'?myTurn():true}catch(e){return false}};
 let drawn=[],raf=0;
 function drawBoard(){
   const now=performance.now();
@@ -568,11 +570,11 @@ function drawBoard(){
   flat(ctx);
   // count badge and a bobbing prompt over the deck
   if(!spin){const[wx,wy]=cardPt(DECK.x,DECK.y,DECK.r,(-CW/2+4)*CS,(CH/2-6)*CS),[bx,by]=proj(wx,wy,TRAY.z+dh*1.6);ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fillStyle='#fff8e7';ctx.fill();ink(ctx,2.4);ctx.font='700 13px Fredoka, Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=INK;ctx.fillText(G.deck.length,bx,by+1)}
-  if(G.phase==='draw'&&!(G.mode==='ai'&&G.player===2)&&!flying&&!spin){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-38+(reduce?0:Math.sin(now/220)*4);
+  if(G.phase==='draw'&&localTurn()&&!flying&&!spin){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-38+(reduce?0:Math.sin(now/220)*4);
     ctx.beginPath();ctx.roundRect(bx-34,by-15,68,30,15);ctx.moveTo(bx-7,by+14);ctx.lineTo(bx,by+25);ctx.lineTo(bx+7,by+14);ctx.fillStyle=COL.gold.m;ctx.fill();ink(ctx,2.6);
     ctx.fillStyle=COL.gold.m;ctx.fillRect(bx-6,by+11,12,4);ctx.font='700 15px Fredoka, Nunito, sans-serif';ctx.fillStyle=INK;ctx.fillText('Draw!',bx,by+1)}
 }
-const animating=()=>!reduce&&(G.sel>=0||fly||spin||mv||(G.phase==='draw'&&!(G.mode==='ai'&&G.player===2)));
+const animating=()=>!reduce&&(G.sel>=0||fly||spin||mv||(G.phase==='draw'&&localTurn()));
 function animate(){drawBoard();raf=animating()?requestAnimationFrame(animate):0}
 function kick(){if(!raf&&animating())raf=requestAnimationFrame(animate)}
 let bt=0;function flipAnim(){if(!reduce)spin={t0:performance.now(),dur:1300};const b=$('banner');b.textContent='Turncoat! The armies swap';b.hidden=false;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');clearTimeout(bt);bt=setTimeout(()=>b.hidden=true,1700)}
@@ -587,8 +589,8 @@ function tryMove(from,to,dropped,wob){
 }
 cv.addEventListener('pointerdown',ev=>{
   if(ev.button)return;const[px,py]=evPt(ev);
-  if(G.phase==='draw'){if(G.mode==='ai'&&G.player===2)return;const[X,Y]=unproj(px,py,TRAY.z+deckH()*1.6);if(Math.hypot(X-DECK.x,Y-DECK.y)<CH*CS*.62)drawCard();return}
-  if(G.phase!=='move'||(G.mode==='ai'&&G.player===2)||spin)return;
+  if(G.phase==='draw'){if(!localTurn())return;const[X,Y]=unproj(px,py,TRAY.z+deckH()*1.6);if(Math.hypot(X-DECK.x,Y-DECK.y)<CH*CS*.62)drawCard();return}
+  if(G.phase!=='move'||!localTurn()||spin)return;
   const s=side();let i=tileAt(px,py);
   if(i>=0&&G.sel>=0&&G.sel!==i&&tryMove(G.sel,i,false))return;
   for(let k=drawn.length-1;k>=0;k--){const d=drawn[k];if(Math.abs(px-d.x)<=18&&py<=d.y+10&&py>=d.y-d.h-4){i=d.i;break}}
