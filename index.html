@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Checkdeck</title>
-<meta name="claude:search" content="Checkdeck is a chess variant played with a deck of number and action cards: each turn you draw a card, and its number is how many chess moves you make. Rest cards skip your turn, Turncoat cards swap armies and turn the board around, and Crown cards give one move with any piece on the board, even an opponent's. Cute cartoon toy-3D look with ink outlines and hard shadows: chunky toy chess pieces on a board in an autumn clearing. Play against the computer, two players on one screen, or online with a friend by sharing a room code.">
+<meta name="claude:search" content="Checkdeck is a chess variant played with a deck of number and action cards: each turn you draw a card, and its number is how many chess moves you make. Skip cards skip your turn, Flip cards swap armies and turn the board around, and Crown cards give one move with any piece on the board, even an opponent's. Cute cartoon toy-3D look with ink outlines and hard shadows: chunky toy chess pieces on a board in an autumn clearing. Play against the computer, two players on one screen, or online with a friend by sharing a room code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -192,7 +192,7 @@ ol.rl b{font-weight:800}
 <div class="sheet" id="rules" hidden><div class="sheetin" role="dialog" aria-label="How to play"><button class="x" id="close">Close</button><div class="wrap rgrid">
   <div>
     <h2>The deck</h2>
-    <p>The deck and the play pile sit on the tray beside the board: tap the deck to draw. Thirty-two cards: twelve 1s, eight 2s and four 3s, then three Rest, three Turncoat and two Crown cards.</p>
+    <p>The deck and the play pile sit on the tray beside the board: tap the deck to draw. Thirty-two cards: twelve 1s, eight 2s and four 3s, then three Skip, three Flip and two Crown cards.</p>
     <div class="fan" id="fan"></div>
     <p class="note">Cherry always moves first. In a game against the computer you start as Cherry, at the bottom of the board.</p>
   </div>
@@ -200,14 +200,14 @@ ol.rl b{font-weight:800}
     <h2>How a turn works</h2>
     <ol class="rl">
       <li><b>Draw one card.</b> A number card is exactly that many moves: a 1 is one move, a 3 is three. Every move is compulsory. One piece may move more than once.</li>
-      <li><b>Rest</b> skips your turn. If you are in check you can't rest: make one move instead.</li>
-      <li><b>Turncoat</b> swaps the armies: you now command the other side's pieces, the board turns round, and you make one move with your new army.</li>
+      <li><b>Skip</b> skips your turn. If you are in check you can't skip: make one move instead.</li>
+      <li><b>Flip</b> swaps the armies: you now command the other side's pieces, the board turns round, and you make one move with your new army.</li>
       <li><b>Crown</b> gives you one move with any piece on the board, yours or your opponent's. A move with one of their pieces must be a legal chess move for their army, so it can't expose their king or capture yours, and whichever piece you move, your own king must not be in check afterwards. You can use it to escape check by moving the checking piece away. Checkmate is still judged by ordinary moves, before any card is drawn.</li>
       <li><b>Check ends your turn</b> at once, even with moves left. Kings are never captured, and no move may leave your own king in check, so if a turn starts in check the first move must escape it.</li>
       <li><b>Checkmate wins</b> as soon as it happens. You win by mating the army your opponent commands at that moment.</li>
       <li>If your army runs out of legal moves part-way through a turn, after at least one move, the turn simply ends early.</li>
       <li>Castling and promotion work as in chess; you pick the promotion piece. En passant is only possible on the very next move after the double step.</li>
-      <li><b>Draws:</b> if the army that has to move has no legal move and is not in check, that is stalemate. It is checked when a turn starts and again after a Turncoat swap. Kings only is also a draw. Repetition and the fifty-move rule are not used.</li>
+      <li><b>Draws:</b> if the army that has to move has no legal move and is not in check, that is stalemate. It is checked when a turn starts and again after a Flip. Kings only is also a draw. Repetition and the fifty-move rule are not used.</li>
       <li>When the deck runs out, every card except the one in play is shuffled back in.</li>
     </ol>
   </div>
@@ -228,12 +228,12 @@ const ICON={
  crown:'<path d="M3 18.5 2 7.5l5.5 4.5L12 4l4.5 8L22 7.5l-1 11z" fill="#ffd24a"/><path d="M3.2 18.5h17.6" fill="none"/>',
  knight:'<path d="M7 21.5c0-5 1.8-7 3.8-9-2 .3-3.6 1-4.8 0-1.2-1 0-3 1.7-5 2-2.6 4.2-4 7-4l1.2-2 1 3c2 2.2 3 5 3 9v8z" fill="#e2483d"/><circle cx="13.2" cy="7.6" r="1.1" fill="#2b1d1a" stroke="none"/>'};
 const icon=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>`;
-const cardName=c=>c.k==='n'?`a ${c.n}`:c.k==='rest'?'Rest':c.k==='turn'?'Turncoat':'Crown';
+const cardName=c=>c.k==='n'?`a ${c.n}`:c.k==='rest'?'Skip':c.k==='turn'?'Flip':'Crown';
 function cardHTML(c,opt={}){
   if(!c)return `<div class="card empty"></div>`;
   if(c.k==='back')return `<div class="card back"><div class="mid"><div class="badge">${icon('knight')}</div></div></div>`;
   if(c.k==='n'){return `<div class="card n" style="--c:#3d4a6b"><span class="co tl" style="color:#2b1d1a;font-weight:700">${c.n}</span><div class="mid"><span class="big">${c.n}</span><span class="arr">${'<i></i>'.repeat(c.n)}</span></div><span class="co br" style="color:#2b1d1a;font-weight:700">${c.n}</span>${opt.echo?'<div class="echo">Echo +1</div>':''}</div>`}
-  const ic={rest:['Rest','#8a5a9e'],turn:['Turncoat','#2fa3a8'],crown:['Crown','#f6b62b']}[c.k];
+  const ic={rest:['Skip','#8a5a9e'],turn:['Flip','#2fa3a8'],crown:['Crown','#f6b62b']}[c.k];
   return `<div class="card act" style="${ic[1]?'--c:'+ic[1]:''}"><div class="mid">${icon(c.k,'ico')}</div><div class="nm">${ic[0]}</div></div>`;
 }
 /* ---------- chess rules ---------- */
@@ -302,8 +302,8 @@ function drawCard(){
   log(`${pname(G.player)} drew ${cardName(c)}.`);
   if(c.k==='n'){startMoves(c.n)}
   else if(c.k==='crown'){G.crown=true;log('Crown: one move with any piece on the board.');startMoves(1)}
-  else if(c.k==='rest'){if(inCheck(G,side())){log('No resting in check: make one move.');startMoves(1)}else{log(`${pname(G.player)} rests.`);endTurn()}}
-  else{G.army={1:G.army[2],2:G.army[1]};log(`Turncoat! ${pname(1)} now ${G.mode==='ai'?'command':'commands'} ${ARMY[G.army[1]]}, ${pname(2)} ${ARMY[G.army[2]]}.`);flipAnim();startMoves(1)}
+  else if(c.k==='rest'){if(inCheck(G,side())){log('No skipping in check: make one move.');startMoves(1)}else{log(`${pname(G.player)} ${G.mode==='ai'&&G.player===1?'skip':'skips'} a turn.`);endTurn()}}
+  else{G.army={1:G.army[2],2:G.army[1]};log(`Flip! ${pname(1)} now ${G.mode==='ai'?'command':'commands'} ${ARMY[G.army[1]]}, ${pname(2)} ${ARMY[G.army[2]]}.`);flipAnim();startMoves(1)}
   startFly(c);render();tick();
 }
 function startMoves(n){G.total=n;G.used=0;G.phase='move';G.sel=-1;if(G.crown&&movesNow().length)return;G.crown=false;settle(side())}
@@ -547,7 +547,7 @@ function buildBg(){
   plane(c,TRAY.z);c.strokeStyle='rgba(43,29,26,.25)';c.lineWidth=1.5;for(let k=1;k<5;k++){c.beginPath();c.moveTo(TRAY.x+k*TRAY.w/5,TRAY.y+8);c.lineTo(TRAY.x+k*TRAY.w/5,TRAY.y+TRAY.h-8);c.stroke()}
   flat(c);
 }
-/* the board is drawn live so it can lift off the ground and turn round on a Turncoat */
+/* the board is drawn live so it can lift off the ground and turn round on a Flip */
 let spin=null,BA=0,BZ=0,mv=null;
 const bplane=(c,Z)=>{plane(c,Z+BZ);c.rotate(BA)};
 const bproj=(x,y,Z)=>{const co=Math.cos(BA),si=Math.sin(BA);return proj(x*co-y*si,x*si+y*co,Z+BZ)};
@@ -599,7 +599,7 @@ function cardTex(card){
   else if(card.k==='back'){rr(10,10,CW-20,CH-20,4);st(1,'rgba(255,236,200,.55)');c.beginPath();c.arc(CW/2,CH/2+2,23,0,7);c.fillStyle=INK;c.fill();c.beginPath();c.arc(CW/2,CH/2,23,0,7);c.fillStyle='#fff8e7';c.fill();st(2.4);c.beginPath();c.arc(CW/2,CH/2,18.5,0,7);st(1.1,'rgba(43,29,26,.3)');im('knight',CW/2,CH/2,29)}
   else{badge(17,18,7.4,card.k,10.5);
     c.beginPath();c.arc(CW/2,CH/2-8+2.4,25,0,7);c.fillStyle=INK;c.fill();c.beginPath();c.arc(CW/2,CH/2-8,25,0,7);c.fillStyle='#fff8e7';c.fill();st(2.2);im(card.k,CW/2,CH/2-8,38);
-    const lab=card.k==='rest'?'Rest':card.k==='turn'?'Turncoat':'Crown',bw=card.k==='turn'?62:46;
+    const lab=card.k==='rest'?'Skip':card.k==='turn'?'Flip':'Crown',bw=46;
     rr(CW/2-bw/2,CH-31.4,bw,17,8.5);c.fillStyle=INK;c.fill();rr(CW/2-bw/2,CH-33,bw,17,8.5);c.fillStyle='#fff8e7';c.fill();st(1.8);
     c.font='700 12px Fredoka, Nunito, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=INK;c.fillText(lab,CW/2,CH-24)}
   return texC[key]=t;
@@ -700,7 +700,7 @@ function drawBoard(){
 const animating=()=>!reduce&&(G.sel>=0||fly||spin||mv||(G.phase==='draw'&&localTurn()));
 function animate(){drawBoard();raf=animating()?requestAnimationFrame(animate):0}
 function kick(){if(!raf&&animating())raf=requestAnimationFrame(animate)}
-let bt=0;function flipAnim(){if(!reduce)spin={t0:performance.now(),dur:1300};const b=$('banner');b.textContent='Turncoat! The armies swap';b.hidden=false;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');clearTimeout(bt);bt=setTimeout(()=>b.hidden=true,1700)}
+let bt=0;function flipAnim(){if(!reduce)spin={t0:performance.now(),dur:1300};const b=$('banner');b.textContent='Flip! The armies swap';b.hidden=false;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');clearTimeout(bt);bt=setTimeout(()=>b.hidden=true,1700)}
 /* input: drag a piece to its square (press, carry, release); a plain tap-then-tap still works */
 let drag=null;
 const evPt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H]};
