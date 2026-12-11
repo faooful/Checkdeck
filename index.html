@@ -316,7 +316,7 @@ let rs=5;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
 const COL={w:{m:'#e2483d',d:'#b5312a',l:'#ff8068'},b:{m:'#2fa3a8',d:'#1e7a80',l:'#6ad6d2'},gold:{m:'#f6b62b',d:'#cf8812',l:'#ffe489'}};
 const BASE={w:{m:'#b5312a',d:'#86221d',l:'#e2483d'},b:{m:'#1e7a80',d:'#13575c',l:'#2fa3a8'}};
 const ink=(c,w=2.6)=>{c.lineWidth=w;c.strokeStyle=INK;c.lineJoin='round';c.lineCap='round';c.stroke()};
-/* toy pieces: smooth lathe-turned bodies in flat two-tone with ink lines, each with a little face */
+/* toy pieces: smooth lathe-turned bodies in flat two-tone with ink lines, */
 const dens=P=>{const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],d=P[i+1],e=P[Math.min(P.length-1,i+2)];for(let k=0;k<6;k++){const t=k/6,t2=t*t,t3=t2*t;o.push([0,1].map(j=>.5*(2*b[j]+(d[j]-a[j])*t+(2*a[j]-5*b[j]+4*d[j]-e[j])*t2+(3*b[j]-a[j]-3*d[j]+e[j])*t3)))}}o.push(P[P.length-1]);return o};
 function lathe(c,x,y,P0,col,o={}){
   const P=o.hard?P0:dens(P0),n=P.length,[z0,r0]=P[0],[zt,rt]=P[n-1];
@@ -346,21 +346,21 @@ const HEIGHT={p:50,r:52,n:58,b:63,q:64,k:78};
 function drawPiece(c,p,x,y){
   const col=COL[p[0]],g=COL.gold,t=p[1],PI=Math.PI;
   lathe(c,x,y,[[0,21.5],[6,21.5]],BASE[p[0]],{hard:1,cap:1,hl:false});
-  if(t==='p'){lathe(c,x,y,[[6,15.5],[10,13],[17,8.5],[23,7.5],[26,9]],col);lathe(c,x,y,[[26,12],[29,12]],col,{hard:1,cap:1,hl:false});ball(c,x,y-39.5,11,10.6,col);face(c,x,y-38.5,.85)}
+  if(t==='p'){lathe(c,x,y,[[6,15.5],[10,13],[17,8.5],[23,7.5],[26,9]],col);lathe(c,x,y,[[26,12],[29,12]],col,{hard:1,cap:1,hl:false});ball(c,x,y-39.5,11,10.6,col)}
   else if(t==='r'){lathe(c,x,y,[[6,16],[10,13.5],[16,12],[30,12],[33,13.5]],col);lathe(c,x,y,[[33,16.5],[35,17],[43,17]],col,{hard:1,cap:1,hole:1,hl:false});
     const mer=(th,front)=>{const[px,py]=rimPt(x,y-43,14.2,th),dk=Math.cos(th)>.3;c.beginPath();c.rect(px-4.3,py-7.5,8.6,front?9.5:8);c.fillStyle=dk?col.d:col.m;c.fill();c.fillStyle=dk?col.m:col.l;c.fillRect(px-4.3,py-7.5,8.6,2.4);
       c.beginPath();c.moveTo(px-4.3,py+(front?1.5:.5));c.lineTo(px-4.3,py-7.5);c.lineTo(px+4.3,py-7.5);c.lineTo(px+4.3,py+(front?1.5:.5));ink(c,1.8)};
-    [1.2,1.5,1.8].forEach(k=>mer(k*PI,0));[.14,.5,.86].forEach(k=>mer(k*PI,1));face(c,x,y-22,.95)}
+    [1.2,1.5,1.8].forEach(k=>mer(k*PI,0));[.14,.5,.86].forEach(k=>mer(k*PI,1))}
   else if(t==='b'){lathe(c,x,y,[[6,15],[10,12.5],[16,8.5],[23,7],[26,8.5]],col);lathe(c,x,y,[[26,11.5],[29,11.5]],col,{hard:1,cap:1,hl:false});
     lathe(c,x,y,[[29,7.5],[32,10.5],[37,12.5],[42,12.3],[47,10],[52,6.5],[56,3]],col);
-    c.beginPath();c.moveTo(x+1,y-54);c.lineTo(x+4,y-50.5);c.lineTo(x+9.5,y-45.5);c.lineTo(x+7.5,y-44);c.closePath();c.fillStyle=INK;c.fill();ball(c,x,y-60,4.2,4.2,g);face(c,x,y-38,.82)}
+    c.beginPath();c.moveTo(x+1,y-54);c.lineTo(x+4,y-50.5);c.lineTo(x+9.5,y-45.5);c.lineTo(x+7.5,y-44);c.closePath();c.fillStyle=INK;c.fill();ball(c,x,y-60,4.2,4.2,g)}
   else if(t==='q'){lathe(c,x,y,[[6,16],[10,13.5],[17,9.5],[26,7.5],[31,8.5]],col);lathe(c,x,y,[[31,12.5],[34,12.5]],col,{hard:1,cap:1,hl:false});ball(c,x,y-44,10.5,10.2,col);
     const sp=th=>{const[px,py]=rimPt(x,y-57.5,9.6,th);c.beginPath();c.moveTo(px-3,py+1.5);c.lineTo(px,py-6.5);c.lineTo(px+3,py+1.5);c.closePath();c.fillStyle=Math.cos(th)>.3?g.d:g.m;c.fill();ink(c,1.6);ball(c,px,py-7.5,2.4,2.4,g)};
-    [1.3,1.7].forEach(k=>sp(k*PI));lathe(c,x,y,[[51.5,7],[57.5,10.2]],g,{hard:1,cap:1,hl:false,capCol:g.d});[.06,.5,.94].forEach(k=>sp(k*PI));face(c,x,y-43,.82,{lash:1})}
+    [1.3,1.7].forEach(k=>sp(k*PI));lathe(c,x,y,[[51.5,7],[57.5,10.2]],g,{hard:1,cap:1,hl:false,capCol:g.d});[.06,.5,.94].forEach(k=>sp(k*PI))}
   else if(t==='k'){lathe(c,x,y,[[6,16.5],[10,14],[17,10.5],[27,8.5],[32,9.5]],col);lathe(c,x,y,[[32,13.5],[35,13.5]],col,{hard:1,cap:1,hl:false});ball(c,x,y-46,11.5,11,col);
     lathe(c,x,y,[[54,8.5],[60,10.5]],g,{hard:1,cap:1,hl:false,capCol:col.d});ball(c,x,y-61.5,6.6,4.4,col);
     const bar=(x0,y0,w,h)=>{c.beginPath();c.roundRect(x0,y0,w,h,2);c.fillStyle=g.m;c.fill();c.save();c.clip();c.fillStyle=g.d;c.fillRect(x0+w*.6,y0,w,h);c.fillStyle=g.l;c.fillRect(x0+w*.12,y0,w*.16,h);c.restore();c.beginPath();c.roundRect(x0,y0,w,h,2);ink(c,1.9)};
-    bar(x-3.6,y-79,7.2,16);bar(x-9,y-75,18,6.4);c.fillStyle=g.m;c.fillRect(x-2.5,y-73.9,3.9,4.2);face(c,x,y-46,.88,{stache:1})}
+    bar(x-3.6,y-79,7.2,16);bar(x-9,y-75,18,6.4);c.fillStyle=g.m;c.fillRect(x-2.5,y-73.9,3.9,4.2)}
   else{const f=p[0]===bottom()?-1:1;lathe(c,x,y,[[6,15.5],[10,13.5],[13,12.5]],col,{cap:1,hl:false});
     c.save();c.translate(x,y);c.scale(f,1);
     const path=()=>{c.beginPath();c.moveTo(-10,-12);c.bezierCurveTo(-13.5,-24,-13.5,-38,-6.5,-47);c.lineTo(-4,-57.5);c.lineTo(1.5,-48.5);c.quadraticCurveTo(5.5,-49.5,8.5,-46.5);c.bezierCurveTo(13,-43,18,-39,20.5,-34);c.quadraticCurveTo(22.5,-29,18.5,-27);c.quadraticCurveTo(13,-25.5,9.5,-28.5);c.bezierCurveTo(6.5,-24,11,-19,10.5,-12);c.quadraticCurveTo(0,-7,-10,-12);c.closePath()};
@@ -370,16 +370,15 @@ function drawPiece(c,p,x,y){
     c.beginPath();c.moveTo(9.5,-44);c.quadraticCurveTo(14,-41.5,17,-37.5);c.lineWidth=2.2;c.lineCap='round';c.strokeStyle=col.l;c.stroke();c.restore();
     path();ink(c,2);
     c.beginPath();c.moveTo(-2.6,-52.5);c.lineTo(.2,-47.8);for(const[a,b]of[[-36,-35],[-29.5,-28.5],[-22.5,-22]]){c.moveTo(-12.4,a);c.lineTo(-8.4,b)}ink(c,1.4);
-    c.beginPath();c.ellipse(9.5,-40.5,2.5,3.3,0,0,7);c.fillStyle=INK;c.fill();c.beginPath();c.arc(8.7,-41.8,1,0,7);c.fillStyle='#fff';c.fill();
-    c.beginPath();c.arc(18.3,-32.2,1.1,0,7);c.fillStyle=INK;c.fill();c.beginPath();c.arc(15.8,-30,2.3,.25*PI,.85*PI);ink(c,1.3);
-    c.fillStyle='rgba(255,196,196,.7)';c.beginPath();c.ellipse(13,-35,2.6,1.5,0,0,7);c.fill();c.restore()}
+    c.beginPath();c.arc(9.5,-40.5,1.7,0,7);c.fillStyle=INK;c.fill();
+    c.beginPath();c.arc(18.3,-32.2,1.1,0,7);c.fillStyle=INK;c.fill();c.restore()}
 }
 /* each piece is drawn once into a sprite with a bolder outer contour, like an inked cartoon cel */
 let spr={};
 function pieceSprite(p){
   const R=Math.ceil(SC*PS*1.3*4)/4,key=p+(p[1]==='n'?bottom():'')+'@'+R;if(spr[key])return spr[key];if(Object.keys(spr).length>48)spr={};
-  const w=Math.ceil(64*R),h=Math.ceil(100*R),mk=()=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
-  const a=mk(),c=a.getContext('2d');c.setTransform(R,0,0,R,32*R,88*R);drawPiece(c,p,0,0);
+  const w=Math.ceil(64*R),h=Math.ceil(116*R),mk=()=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
+  const a=mk(),c=a.getContext('2d');c.setTransform(R,0,0,R,32*R,92*R);drawPiece(c,p,0,0);
   const m=mk(),mc=m.getContext('2d');mc.drawImage(a,0,0);mc.globalCompositeOperation='source-in';mc.fillStyle=INK;mc.fillRect(0,0,w,h);
   const o=mk(),oc=o.getContext('2d'),t=.75*R;for(let k=0;k<16;k++)oc.drawImage(m,Math.cos(k*Math.PI/8)*t,Math.sin(k*Math.PI/8)*t);oc.drawImage(a,0,0);
   return spr[key]=o;
@@ -560,7 +559,7 @@ function drawBoard(){
   for(const d of list)shadowOf(shx,d.sx+d.up*.5,d.sy+d.up*.18,HEIGHT[d.p[1]]*.8*PS*d.qy,19*PS*d.qx);
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.27;ctx.drawImage(sh,0,0);ctx.globalAlpha=1;flat(ctx);
   drawn=[];
-  for(const d of list){const lift=d.up+(d.i===G.sel&&!d.top?(reduce?8:8+6*Math.abs(Math.sin(now/170))):0);ctx.save();ctx.translate(d.sx,d.sy-lift);if(d.rot){ctx.translate(0,-d.piv);ctx.rotate(d.rot);ctx.translate(0,d.piv)}ctx.scale(PS*d.qx,PS*d.qy);ctx.drawImage(pieceSprite(d.p),-32,-88,64,100);ctx.restore();if(d.i>=0)drawn.push({i:d.i,x:d.sx,y:d.sy-lift,h:HEIGHT[d.p[1]]*PS})}
+  for(const d of list){const lift=d.up+(d.i===G.sel&&!d.top?(reduce?8:8+6*Math.abs(Math.sin(now/170))):0);ctx.save();ctx.translate(d.sx,d.sy-lift);if(d.rot){ctx.translate(0,-d.piv);ctx.rotate(d.rot);ctx.translate(0,d.piv)}ctx.scale(PS*d.qx,PS*d.qy);ctx.drawImage(pieceSprite(d.p),-32,-92,64,116);ctx.restore();if(d.i>=0)drawn.push({i:d.i,x:d.sx,y:d.sy-lift,h:HEIGHT[d.p[1]]*PS})}
   // the drawn card arcs from the deck to the pile, flipping face-up on the way
   if(flying){const t=Math.min(1,(now-fly.t0)/fly.dur),e=t<.5?2*t*t:1-(-2*t+2)**2/2,z0=TRAY.z+dh*1.6,z1=TRAY.z+(pn-1)*1.6+1.6;
     const X=DECK.x+(PILE.x-DECK.x)*e,Y=DECK.y+(PILE.y-DECK.y)*e,Z=z0+(z1-z0)*e+90*Math.sin(Math.PI*e),fx=Math.cos(Math.PI*e);
