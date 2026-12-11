@@ -625,8 +625,8 @@ const cleanCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,
 const peerId=c=>'shufflemate-room-'+c;
 const roomLink=()=>location.href.split('#')[0]+'#room-'+NET.code;
 const setHash=h=>{try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}};
-const stored=()=>{try{const d=JSON.parse(localStorage.getItem(NET_KEY));return d&&Date.now()-d.at<3*36e5?d:null}catch(e){return null}};
-const store=d=>{try{d?localStorage.setItem(NET_KEY,JSON.stringify({...d,at:Date.now()})):localStorage.removeItem(NET_KEY)}catch(e){}};
+const stored=()=>{try{const d=JSON.parse(sessionStorage.getItem(NET_KEY));return d&&Date.now()-d.at<3*36e5?d:null}catch(e){return null}};
+const store=d=>{try{d?sessionStorage.setItem(NET_KEY,JSON.stringify({...d,at:Date.now()})):sessionStorage.removeItem(NET_KEY)}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 function loadPeer(i=0){
   if(window.Peer)return Promise.resolve();
@@ -718,7 +718,7 @@ function netLost(){
 }
 async function hostRoom(saved){
   netStop();NET.role='host';NET.code=saved?saved.code:newCode();NET.resume=!!saved;NET.view='room';NET.msg='';
-  if(saved){G=saved.G;mode='net';NET.games=saved.games||1;NET.draws=saved.draws||0;NET.started=true;setHash('#room-'+NET.code);render()}
+  if(saved&&saved.G){G=saved.G;mode='net';NET.games=saved.games||1;NET.draws=saved.draws||0;NET.started=true;setHash('#room-'+NET.code);render()}
   else showOnline();
   try{await loadPeer()}catch(e){return netFail(NO_SERVER)}
   if(NET.role==='host')openHost(0);
@@ -872,7 +872,7 @@ function drawOnline(){
 }
 function showOnline(){$('online').hidden=false;drawOnline()}
 function closeOnline(){$('online').hidden=true}
-function resumeRoom(sv){if(sv.role==='host'&&sv.G)hostRoom(sv);else if(sv.role==='host')hostRoom();else joinRoom(sv.code)}
+function resumeRoom(sv){if(sv.role==='host')hostRoom(sv);else joinRoom(sv.code)}
 $('m-net').addEventListener('click',()=>{if(!NET.role&&NET.view!=='error')NET.view='menu';if(NET.role==='host'||NET.joined)NET.view='room';NET.msg=NET.view==='error'?NET.msg:'';showOnline()});
 $('oclose').addEventListener('click',closeOnline);
 $('online').addEventListener('click',e=>{
