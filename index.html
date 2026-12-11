@@ -102,6 +102,17 @@ ol.rl b{font-weight:800}
 .panel{position:fixed;z-index:10}
 .banner{position:fixed;left:50%;top:42%;z-index:30;font:700 clamp(26px,5vw,46px)/1.1 Fredoka,sans-serif;background:var(--teal);color:#fff;border:4px solid var(--ink);border-radius:20px;padding:12px 26px;box-shadow:6px 8px 0 rgba(43,29,26,.35);text-shadow:0 3px 0 var(--ink);pointer-events:none;transform:translate(-50%,-50%) rotate(-4deg);white-space:nowrap}
 .banner.pop{animation:pop 1.7s cubic-bezier(.2,1.5,.4,1) both}
+.over{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(43,29,26,.38)}
+.overin{position:relative;width:min(400px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:26px;box-shadow:8px 10px 0 rgba(43,29,26,.4);padding:70px 22px 22px;text-align:center;animation:overin .5s cubic-bezier(.2,1.5,.4,1) both}
+.overart{position:absolute;left:0;right:0;top:-74px;height:140px;display:flex;justify-content:center;align-items:flex-end;gap:2px;pointer-events:none}
+.overart canvas{height:140px;width:auto}
+.overart canvas.lose{transform:rotate(78deg) translate(18px,26px);transform-origin:50% 80%;height:112px}
+.ribbon{display:inline-block;font:700 clamp(30px,7vw,42px)/1.05 Fredoka,sans-serif;color:#fff;background:var(--sun);border:4px solid var(--ink);border-radius:16px;padding:8px 22px 10px;text-shadow:0 3px 0 var(--ink);box-shadow:4px 5px 0 rgba(43,29,26,.3);transform:rotate(-3deg)}
+.ribbon.w{background:var(--cherry)}.ribbon.b{background:var(--teal)}.ribbon.d{background:var(--mute)}
+.overwhy{margin:18px 0 18px;font-size:17px;color:var(--mute)}
+.overacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@keyframes overin{0%{transform:scale(.6) rotate(-3deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.overin{animation:none}}
 @keyframes pop{0%{transform:translate(-50%,-50%) rotate(-4deg) scale(.4);opacity:0}15%{transform:translate(-50%,-50%) rotate(-4deg) scale(1.08);opacity:1}25%{transform:translate(-50%,-50%) rotate(-4deg) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) rotate(-4deg)}}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(43,29,26,.5);display:grid;place-items:center;padding:16px}
 .sheet[hidden]{display:none}
@@ -146,6 +157,12 @@ ol.rl b{font-weight:800}
     <div class="acts" id="acts"></div>
   </section>
 <div class="banner" id="banner" hidden></div>
+<div class="over" id="over" hidden><div class="overin" role="dialog" aria-labelledby="overh">
+  <div class="overart" id="overart"></div>
+  <div class="ribbon" id="overh"></div>
+  <p class="overwhy" id="overwhy"></p>
+  <div class="overacts"><button class="go" id="overgo">Play again</button><button id="overhide">Look at the board</button></div>
+</div></div>
 <div class="sheet" id="rules" hidden><div class="sheetin" role="dialog" aria-label="How to play"><button class="x" id="close">Close</button><div class="wrap rgrid">
   <div>
     <h2>The deck</h2>
@@ -162,9 +179,9 @@ ol.rl b{font-weight:800}
       <li><b>Crown</b> lets you choose 1, 2 or 3 moves.</li>
       <li><b>Check ends your turn</b> at once, even with moves left. Kings are never captured, and no move may leave your own king in check, so if a turn starts in check the first move must escape it.</li>
       <li><b>Checkmate wins</b> as soon as it happens. You win by mating the army your opponent commands at that moment.</li>
-      <li>If your army has no legal move left part-way through a turn, the turn ends early.</li>
+      <li>If your army runs out of legal moves part-way through a turn, after at least one move, the turn simply ends early.</li>
       <li>Castling and promotion work as in chess; you pick the promotion piece. En passant is only possible on the very next move after the double step.</li>
-      <li>Stalemate at the start of a turn, or kings only, is a draw. Repetition and the fifty-move rule are not used.</li>
+      <li><b>Draws:</b> if the army that has to move has no legal move and is not in check, that is stalemate. It is checked when a turn starts and again after a Turncoat swap. Kings only is also a draw. Repetition and the fifty-move rule are not used.</li>
       <li>When the deck runs out, every card except the one in play is shuffled back in.</li>
     </ol>
   </div>
@@ -246,7 +263,7 @@ function newGame(md=mode){
   mode=md;const B=Array(64).fill('');const back='rnbqkbnr';
   for(let c=0;c<8;c++){B[c]='b'+back[c];B[8+c]='bp';B[48+c]='wp';B[56+c]='w'+back[c]}
   const deck=deckBuild();let i=deck.findIndex(c=>c.k==='n');const starter=deck.splice(i,1)[0];
-  G={mode,B,cs:{wK:true,wQ:true,bK:true,bQ:true},ep:-1,army:{1:'w',2:'b'},player:1,phase:'draw',total:0,used:0,deck,pile:[starter],sel:-1,last:null,log:[`Starter card: ${cardName(starter)}. Cherry draws first.`],promo:null,result:'',echo:false};
+  G={mode,B,cs:{wK:true,wQ:true,bK:true,bQ:true},ep:-1,army:{1:'w',2:'b'},player:1,phase:'draw',total:0,used:0,deck,pile:[starter],sel:-1,last:null,log:[`Starter card: ${cardName(starter)}. Cherry draws first.`],promo:null,result:'',winner:'',kind:'',echo:false};
   render();tick();
 }
 const pname=p=>G.mode==='ai'?(p===1?'You':'Computer'):`Player ${p}`;
@@ -263,7 +280,18 @@ function drawCard(){
   else{G.army={1:G.army[2],2:G.army[1]};log(`Turncoat! ${pname(1)} now ${G.mode==='ai'?'command':'commands'} ${ARMY[G.army[1]]}, ${pname(2)} ${ARMY[G.army[2]]}.`);flipAnim();startMoves(1)}
   startFly(c);render();tick();
 }
-function startMoves(n){G.total=n;G.used=0;G.phase='move';G.sel=-1;if(!legal(G,side()).length){log('No legal move: turn ends.');endTurn()}}
+function startMoves(n){G.total=n;G.used=0;G.phase='move';G.sel=-1;settle(side())}
+/* the game ends here: winner is the winning army ('' for a draw), so it reads right from either seat online */
+function finish(winner,kind,text){G.phase='over';G.winner=winner;G.kind=kind;G.result=text;G.sel=-1;G.promo=null;log(text)}
+/* army s has to move now: with no legal move that is checkmate when in check, stalemate when not */
+function settle(s){
+  if(G.phase==='over')return true;
+  if(onlyKings()){finish('','kings','Draw: only kings are left.');return true}
+  if(legal(G,s).length)return false;
+  if(inCheck(G,s)){const w=opp(s),p=G.army[1]===w?1:2;finish(w,'mate',`Checkmate. ${pname(p)} ${G.mode==='ai'&&p===1?'win':'wins'} with ${ARMY[w]}.`)}
+  else finish('','stale',`Stalemate: ${ARMY[s]} has no legal move. Draw.`);
+  return true;
+}
 function choose(n){if(G.phase!=='choose')return;log(`Crown: ${n} move${n>1?'s':''}.`);startMoves(n);render();tick()}
 function doMove(m,promo='q'){
   const s=side(),p=G.B[m.f];const n=apply(G,m,promo);
@@ -271,9 +299,9 @@ function doMove(m,promo='q'){
   if(!reduce){const row=m.f>>3;mv={from:m.f,to:m.t,t0:performance.now(),dur:430,cap:n.cap||'',capSq:m.ep?m.t+(s==='w'?8:-8):m.t,rf:m.cas?(m.cas==='K'?row*8+7:row*8):-1,rt:m.cas?(m.cas==='K'?row*8+5:row*8+3):-1}}
   G.B=n.B;G.cs=n.cs;G.ep=n.ep;G.last=[m.f,m.t];G.sel=-1;G.used++;G.promo=null;
   const e=opp(s),chk=inCheck(G,e),em=legal(G,e);
-  if(chk&&!em.length){log(`${ARMY[s]}: ${txt}#`);G.phase='over';G.result=`Checkmate. ${pname(G.player)} ${G.mode==='ai'&&G.player===1?'win':'wins'} with ${ARMY[s]}.`;log(G.result);render();return}
+  if(chk&&!em.length){log(`${ARMY[s]}: ${txt}#`);settle(e);render();return}
   log(`${ARMY[s]}: ${txt}${chk?'+':''}`);
-  if(onlyKings()){G.phase='over';G.result='Draw: only kings are left.';log(G.result);render();return}
+  if(onlyKings()){finish('','kings','Draw: only kings are left.');render();return}
   if(chk){log('Check ends the turn.');endTurn()}
   else if(G.used>=G.total)endTurn();
   else if(!legal(G,s).length){log('No legal move left: turn ends.');endTurn()}
@@ -282,7 +310,7 @@ function doMove(m,promo='q'){
 const onlyKings=()=>G.B.every(p=>!p||p[1]==='k');
 function endTurn(){
   G.player=3-G.player;G.phase='draw';G.total=0;G.used=0;G.sel=-1;
-  const s=side();if(!legal(G,s).length&&!inCheck(G,s)){G.phase='over';G.result=`Stalemate: ${ARMY[s]} has no legal move. Draw.`;log(G.result)}
+  settle(side());
 }
 /* ---------- computer player ---------- */
 function score(S,s){let v=0;S.B.forEach((p,i)=>{if(!p)return;const r=i>>3,c=i&7;let x=VAL[p[1]]+(p[1]!=='k'&&p[1]!=='q'?(3.5-Math.abs(3.5-c))*.03+(3.5-Math.abs(3.5-r))*.02:0);if(p[1]==='p')x+=(p[0]==='w'?6-r:r-1)*.06;v+=p[0]===s?x:-x});return v}
@@ -545,6 +573,7 @@ function drawBoard(){
   if(G.last)G.last.forEach(i=>tint(i,'rgba(255,205,60,.55)'));
   for(const s of'wb'){const k=kingSq(G.B,s);if(k>=0&&inCheck(G,s))tint(k,'rgba(235,60,45,.5)')}
   let targets=[];
+  if(G.phase==='move'&&G.sel<0&&!drag&&localTurn()&&inCheck(G,side())){for(const f of new Set(legal(G,side()).map(m=>m.f))){const[x,y]=tileXY(f);ctx.beginPath();ctx.roundRect(x+4,y+4,TS-8,TS-8,9);ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([])}}
   if(G.sel>=0){const[x,y]=tileXY(G.sel);ctx.beginPath();ctx.roundRect(x+3,y+3,TS-6,TS-6,9);ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();ink(ctx,2.4);targets=legal(G,side()).filter(m=>m.f===G.sel)}
   for(const m of targets){const[x,y]=tileXY(m.t);ctx.beginPath();if(G.B[m.t]||m.ep){ctx.arc(x+TS/2,y+TS/2,23,0,7);ctx.lineWidth=5;ctx.strokeStyle='#ef5a3c';ctx.stroke()}else{ctx.arc(x+TS/2,y+TS/2,7,0,7);ctx.fillStyle='#fff';ctx.fill();ink(ctx,2.2)}}
   // pieces with their shadows
@@ -630,11 +659,35 @@ function render(){
   else if(G.phase==='draw'){say=`Draw a card to start ${G.mode==='ai'?'your':'the'} turn.${inCheck(G,s)?' <strong>You are in check.</strong>':''}`;acts=`<button class="go" data-a="draw">Draw a card</button>`}
   else if(G.phase==='choose'){say='Crown: choose how many moves to make.';acts=[1,2,3].map(n=>`<button class="go" data-n="${n}">${n} move${n>1?'s':''}</button>`).join('')}
   else if(G.phase==='promote'){say='Promote your pawn to:';acts=[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']].map(([k,l])=>`<button class="go" data-p="${k}">${l}</button>`).join('')}
-  else say=`Move <strong>${G.used+1} of ${G.total}</strong>. Drag a ${ARMY[s]} piece to its square.${inCheck(G,s)?' <strong>Get out of check.</strong>':''}`;
+  else say=`Move <strong>${G.used+1} of ${G.total}</strong>. Drag a ${ARMY[s]} piece to its square.${inCheck(G,s)?' <strong>Get out of check: the ringed pieces can.</strong>':''}`;
   $('say').innerHTML=say;$('acts').innerHTML=acts;
   $('log').innerHTML=G.log.map(t=>`<li>${t.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</li>`).join('');
   $('m-ai').className=G.mode==='ai'?'on':'';$('m-pvp').className=G.mode==='pvp'?'on':'';
+  overUI();
 }
+/* ---------- end screen ---------- */
+let overKey='',overShut='',overT=0;
+function overUI(){
+  const el=$('over');
+  if(G.phase!=='over'){overKey=overShut='';clearTimeout(overT);overT=0;el.hidden=true;return}
+  let net=false,live=false;try{net=G.mode==='net'&&!!NET.role;live=NET.live}catch(e){}
+  const w=G.winner||'',mine=G.army[1],key=G.result+'|'+w+'|'+net+live;
+  if(overShut&&overShut===G.result)return;
+  if(key===overKey)return;
+  const fill=()=>{overT=0;overKey=key;
+    const pl=w?(G.army[1]===w?1:2):0;
+    const head=!G.kind?'Game over':!w?'It\u2019s a draw':G.mode==='pvp'?`Player ${pl} wins!`:w===mine?'You win!':net?'Your friend wins':'Computer wins';
+    const why=G.kind==='mate'?`Checkmate. ${ARMY[w]} has trapped the ${ARMY[opp(w)]} king.`:G.kind==='stale'?'Stalemate: the army to move has no legal move and is not in check.':G.kind==='kings'?'Only the two kings are left.':G.result;
+    $('overh').textContent=head;$('overh').className='ribbon '+(w||'d');
+    $('overwhy').textContent=why+(net&&!live?' Your friend has left the room.':'');
+    $('overgo').hidden=net&&!live;$('overgo').textContent=net?'Rematch':'Play again';
+    const art=$('overart');art.replaceChildren();
+    try{const ks=w?[[w+'k',''],[opp(w)+'k','lose']]:[['wk',''],['bk','']];for(const[p,c]of ks){const k=buildSprite(p,3);k.className=c;art.append(k)}}catch(e){}
+    el.hidden=false;try{$('overgo').focus()}catch(e){}};
+  if(!el.hidden)fill();else if(!overT)overT=setTimeout(()=>{if(G.phase==='over')fill()},reduce?0:900);
+}
+$('overgo').addEventListener('click',()=>{$('over').hidden=true;overKey='';newGame()});
+$('overhide').addEventListener('click',()=>{overShut=G.result;$('over').hidden=true});
 $('acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='draw')drawCard();else if(b.dataset.a==='new')newGame();else if(b.dataset.n)choose(+b.dataset.n);else if(b.dataset.p&&G.promo)doMove(G.promo,b.dataset.p)});
 $('new').addEventListener('click',()=>newGame());
 const seasBtns=[...document.querySelectorAll('[data-season]')],markSeason=()=>seasBtns.forEach(b=>{b.classList.toggle('on',b.dataset.season===season);b.setAttribute('aria-pressed',b.dataset.season===season)});
