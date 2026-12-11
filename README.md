@@ -1,4 +1,4 @@
-# Shufflemate
+# Chuno
 
 Chess where a card decides your turn. Draw a card each turn: its number is how many moves you make, Rest skips your turn, Turncoat swaps the armies, and Crown lets you choose.
 
