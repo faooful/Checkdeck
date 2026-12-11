@@ -653,7 +653,7 @@ function fromGuest(c,m){
   if(m.t==='hello'){
     const old=NET.conn;
     if(old&&old!==c&&old.open&&NET.live&&m.token!==NET.gtoken){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),600);return}
-    NET.conn=c;NET.gtoken=m.token;NET.live=true;NET.heard=Date.now();NET.lastSent='';
+    NET.msg='';NET.conn=c;NET.gtoken=m.token;NET.live=true;NET.heard=Date.now();NET.lastSent='';
     if(old&&old!==c)try{old.close()}catch(e){}
     closeOnline();
     if(!NET.started||G.mode!=='net')hostNew();else{render();push(true)}
@@ -716,7 +716,7 @@ function netLost(){
   if(!NET.role)return;
   NET.live=false;NET.pending=false;NET.conn=null;
   if(netGame())render();else netBar();
-  if(NET.role==='guest'){if(NET.joined)NET.tries=0;clearTimeout(NET.rt);NET.rt=setTimeout(dial,1500)}
+  if(NET.role==='guest'){clearTimeout(NET.rt);if(NET.joined){NET.tries=0;NET.rt=setTimeout(dial,1500)}else miss('silent')}
 }
 async function hostRoom(saved){
   netStop();NET.role='host';NET.code=saved?saved.code:newCode();NET.resume=!!saved;NET.view='room';NET.msg='';
@@ -728,7 +728,8 @@ async function hostRoom(saved){
 function openHost(n){
   const p=NET.peer=new Peer(peerId(NET.code),PEER_OPTS);
   p.on('open',()=>{if(p!==NET.peer)return;NET.ready=true;if(!NET.resume){store({role:'host',code:NET.code});setHash('#room-'+NET.code)}drawOnline();netBar()});
-  p.on('connection',c=>{c.on('data',m=>fromGuest(c,m));c.on('close',()=>{if(c===NET.conn)netLost()})});
+  p.on('connection',c=>{c.on('data',m=>fromGuest(c,m));c.on('close',()=>{if(c===NET.conn)netLost()});
+    setTimeout(()=>{if(p===NET.peer&&!c.open&&!NET.live){NET.msg='Someone tried to join, but the two browsers couldn’t connect directly. A VPN, a work network or a browser privacy setting may be blocking it.';drawOnline()}},9000)});
   p.on('disconnected',()=>setTimeout(()=>{if(p===NET.peer&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(e){}},2500));
   p.on('error',e=>{
     if(p!==NET.peer)return;
@@ -744,7 +745,7 @@ async function joinRoom(code,again){
   code=cleanCode(code);
   if(code.length!==5){NET.view='menu';NET.msg='A room code is five letters and numbers.';return showOnline()}
   const sv=stored();
-  netStop();NET.role='guest';NET.code=code;NET.token=sv&&sv.role==='guest'&&sv.code===code?sv.token:newCode()+newCode();NET.view='joining';NET.msg='';
+  netStop();NET.role='guest';NET.code=code;NET.token=sv&&sv.role==='guest'&&sv.code===code?sv.token:newCode()+newCode();NET.view='joining';NET.msg='';NET.stage='server';NET.why='';
   showOnline();
   try{await loadPeer()}catch(e){return netFail(NO_SERVER)}
   if(NET.role==='guest'&&NET.code===code)dial();
@@ -755,22 +756,25 @@ function dial(){
   if(!p||p.destroyed){
     p=NET.peer=new Peer(PEER_OPTS);
     p.on('open',()=>{if(p===NET.peer)connect()});
-    p.on('error',e=>{if(p!==NET.peer)return;if(e.type==='peer-unavailable')miss();else if(!NET.joined&&!p.open&&NET.tries>=1)netFail(NO_SERVER)});
+    p.on('error',e=>{if(p!==NET.peer)return;if(e.type==='peer-unavailable')miss('absent');else if(!NET.joined&&!p.open&&NET.tries>=1)netFail(NO_SERVER)});
   }else if(p.disconnected)try{p.reconnect()}catch(e){}
   else if(p.open)connect();
-  NET.rt=setTimeout(miss,10000);
+  if(!NET.peer||!NET.peer.open){NET.stage='server';drawOnline()}
+  NET.rt=setTimeout(()=>miss(),10000);
 }
 function connect(){
   const old=NET.dialing;if(old){if(NET.conn===old)NET.conn=null;try{old.close()}catch(e){}}   // a retry must not look like a lost game
   const c=NET.dialing=NET.peer.connect(peerId(NET.code),{reliable:true,serialization:'json'});
-  c.on('open',()=>{if(c!==NET.dialing)return;clearTimeout(NET.rt);NET.conn=c;NET.heard=Date.now();c.send({t:'hello',token:NET.token});NET.rt=setTimeout(miss,8000)});
+  NET.stage='room';drawOnline();
+  c.on('open',()=>{if(c!==NET.dialing)return;clearTimeout(NET.rt);NET.conn=c;NET.heard=Date.now();c.send({t:'hello',token:NET.token});NET.stage='hello';drawOnline();NET.rt=setTimeout(()=>miss(),8000)});
   c.on('data',m=>{if(c===NET.conn)fromHost(m)});
   c.on('close',()=>{if(c===NET.conn)netLost()});
 }
-function miss(){
+function miss(why){   // why this try failed: the room is absent, the browsers are blocked from each other, the host is silent, or the server is
   clearTimeout(NET.rt);if(NET.role!=='guest'||NET.live)return;
-  NET.tries++;
-  if(!NET.joined&&NET.tries>=3)return netFail(`Couldn’t find room ${NET.code}. Check the code, and make sure your friend still has the game open.`);
+  NET.tries++;NET.why=why||{server:'server',room:'blocked',hello:'silent'}[NET.stage]||'absent';
+  if(!NET.joined&&NET.tries>=3)return netFail(NET.why==='server'?NO_SERVER:NET.why==='blocked'?`Found room ${NET.code}, but the two browsers couldn’t connect to each other. A VPN, a work or school network, or a browser privacy setting is probably blocking direct connections. Try with the VPN off, or on another network or browser.`:NET.why==='silent'?`Reached room ${NET.code}, but the host’s game didn’t answer. Ask the host to reload their page, then try the link again.`:`Room ${NET.code} isn’t open right now. Check the code, and make sure the person who created it still has the game open in their browser.`);
+  if(!NET.joined)drawOnline();
   if(NET.tries>120)return netFail('The connection to your friend was lost and could not be restored.');
   NET.rt=setTimeout(dial,NET.joined?3000:1500);
 }
@@ -858,11 +862,11 @@ function drawOnline(){
   if($('online').hidden)return;
   const msg=NET.msg?`<p class="omsg">${esc(NET.msg)}</p>`:'',sv=stored();let h;
   if(NET.view==='error')h=`<h2>Online play</h2>${msg}<div class="acts"><button class="go" data-o="menu">Back</button></div>`;
-  else if(NET.view==='joining'&&NET.role==='guest')h=`<h2>Joining room ${esc(NET.code)}</h2><p class="owait">Looking for your friend’s game…</p><div class="acts"><button data-o="leave">Cancel</button></div>`;
+  else if(NET.view==='joining'&&NET.role==='guest')h=`<h2>Joining room ${esc(NET.code)}</h2><p class="owait">${NET.stage==='server'?'Reaching the matchmaking server…':NET.stage==='hello'?'Found your friend’s game. Getting the board…':'Looking for your friend’s game…'}</p>`+(NET.tries?`<p class="note">${{server:'The matchmaking server didn’t answer',blocked:'The two browsers couldn’t connect directly',silent:'The host’s game didn’t answer',absent:'That room isn’t open yet'}[NET.why]}. Trying again: attempt ${NET.tries+1} of 3.</p>`:'')+`<div class="acts"><button data-o="leave">Cancel</button></div>`;
   else if(NET.role){
     const inGame=NET.started||NET.joined;
     h=`<h2>${NET.role==='host'?'Your room':'Room'}</h2><div class="ocode">${esc(NET.code)}</div>`+
-      (NET.role==='host'&&!inGame?`<p>Send your friend this link, or tell them the code. The game starts as soon as they join.</p>`:`<p>You are the ${NET.role}. ${NET.live?'Your friend is connected.':'Waiting for your friend to reconnect…'}</p>`)+
+      (NET.role==='host'&&!inGame?`<p>Send your friend this link, or tell them the code. Keep this page open: the game starts as soon as they join.</p>`:`<p>You are the ${NET.role}. ${NET.live?'Your friend is connected.':'Waiting for your friend to reconnect…'}</p>`)+
       `<div class="orow"><input id="olink" readonly aria-label="Room link" value="${esc(roomLink())}"><button class="go" data-o="copy">Copy link</button></div>`+
       (NET.role==='host'&&!inGame?`<p class="owait">${NET.ready?'Waiting for your friend to join…':'Setting up the room…'}</p>`:'')+msg+
       `<div class="acts"><button data-o="leave">${NET.role==='host'?(inGame?'Close the room':'Cancel'):'Leave the room'}</button></div>`;
