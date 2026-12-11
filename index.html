@@ -661,7 +661,8 @@ function fromGuest(c,m){
   }
   if(c!==NET.conn)return;
   NET.heard=Date.now();
-  if(m.t==='ping')return;
+  if(m.t==='ping'){netSend({t:'pong'});return}   // answering keeps the other side sure of us even when this tab's timers are asleep
+  if(m.t==='pong')return;
   if(m.t==='bye'){NET.conn=null;NET.live=false;NET.gtoken='';render();return}
   if(G.mode!=='net')return;
   const before=NET.sends;
@@ -693,7 +694,8 @@ function takeState(m){
 function fromHost(m){
   if(!m||typeof m!=='object')return;
   NET.heard=Date.now();
-  if(m.t==='state')takeState(m);
+  if(m.t==='ping')netSend({t:'pong'});
+  else if(m.t==='state')takeState(m);
   else if(m.t==='full')netFail('That room already has two players.');
   else if(m.t==='bye'){leaveRoom(true);NET.view='error';NET.msg='The host closed the room.';showOnline()}
 }
