@@ -714,7 +714,7 @@ function netLost(){
   if(!NET.role)return;
   NET.live=false;NET.pending=false;NET.conn=null;
   if(netGame())render();else netBar();
-  if(NET.role==='guest'){NET.tries=0;clearTimeout(NET.rt);NET.rt=setTimeout(dial,1500)}
+  if(NET.role==='guest'){if(NET.joined)NET.tries=0;clearTimeout(NET.rt);NET.rt=setTimeout(dial,1500)}
 }
 async function hostRoom(saved){
   netStop();NET.role='host';NET.code=saved?saved.code:newCode();NET.resume=!!saved;NET.view='room';NET.msg='';
@@ -759,7 +759,7 @@ function dial(){
   NET.rt=setTimeout(miss,10000);
 }
 function connect(){
-  if(NET.dialing)try{NET.dialing.close()}catch(e){}
+  const old=NET.dialing;if(old){if(NET.conn===old)NET.conn=null;try{old.close()}catch(e){}}   // a retry must not look like a lost game
   const c=NET.dialing=NET.peer.connect(peerId(NET.code),{reliable:true,serialization:'json'});
   c.on('open',()=>{if(c!==NET.dialing)return;clearTimeout(NET.rt);NET.conn=c;NET.heard=Date.now();c.send({t:'hello',token:NET.token});NET.rt=setTimeout(miss,8000)});
   c.on('data',m=>{if(c===NET.conn)fromHost(m)});
@@ -804,7 +804,7 @@ doMove=function(m,promo='q'){
 };
 render=function(){
   if(G.mode==='net'&&!NET.role)G.mode=mode='pvp';   // an online game with no room behind it carries on as a same-screen game
-  _render();
+  try{_render()}catch(e){console.error(e)}   // a hidden, zero-sized window cannot draw, but the room must still be told
   $('m-net').className=G.mode==='net'||NET.role?'on':'';
   netBar();
   if(G.mode!=='net')return;
