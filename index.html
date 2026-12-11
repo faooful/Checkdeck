@@ -134,6 +134,23 @@ ol.rl b{font-weight:800}
 #curtain.off{opacity:0}
 #skipintro{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;font:700 14px Fredoka,sans-serif;color:#fff8e7;background:rgba(43,29,26,.55);border-radius:99px;padding:6px 14px;pointer-events:none;opacity:0;transition:opacity .5s}
 .intro #skipintro{opacity:1}
+/* the Auto draw switch: a little wooden tag standing by the deck */
+.autod{position:fixed;z-index:9;left:0;top:0;transform:translate(-50%,-50%) rotate(-3deg);display:flex;align-items:center;gap:8px;white-space:nowrap;font:700 14px Fredoka,sans-serif;color:#fff8e7;text-shadow:0 1.5px 0 var(--ink);background:#c98a4a repeating-linear-gradient(178deg,transparent 0 13px,rgba(43,29,26,.16) 13px 15px);border:3px solid var(--ink);border-radius:12px;padding:6px 11px 6px 8px;min-height:0;box-shadow:0 4px 0 #8a5527,0 4px 0 3px var(--ink),5px 10px 0 rgba(43,29,26,.2);transition:opacity .7s ease}
+.autod:hover{transform:translate(-50%,-50%) rotate(-3deg) scale(1.04);box-shadow:0 4px 0 #8a5527,0 4px 0 3px var(--ink),5px 10px 0 rgba(43,29,26,.2)}
+.autod:active{transform:translate(-50%,calc(-50% + 3px)) rotate(-3deg);box-shadow:0 1px 0 #8a5527,0 1px 0 3px var(--ink)}
+.autod .sw{width:34px;height:20px;border-radius:99px;background:#7a4a22;border:2.5px solid var(--ink);position:relative;flex:none;transition:background .2s}
+.autod .sw i{position:absolute;left:1px;top:1px;width:13px;height:13px;border-radius:50%;background:#fff8e7;border:2px solid var(--ink);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.autod[aria-checked=true] .sw{background:var(--moss)}
+.autod[aria-checked=true] .sw i{transform:translateX(14px)}
+.intro .autod{opacity:0;pointer-events:none}
+/* material: piece points for each army, yours first, and how far ahead or behind you are */
+.mat{display:flex;align-items:center;gap:6px;margin:6px 0 0;font:700 14px Fredoka,sans-serif;color:var(--ink);flex-wrap:wrap}
+.mat span{display:inline-flex;align-items:center;gap:5px;background:#fff8e7;border:2.5px solid var(--ink);border-radius:99px;padding:2px 9px 2px 4px}
+.mat span i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);box-shadow:inset -3px -2px 0 rgba(0,0,0,.18)}
+.mat span.me{box-shadow:0 2.5px 0 var(--ink)}
+.mat b{font-size:15px;color:#fff8e7;border:2.5px solid var(--ink);border-radius:9px;padding:1px 8px;background:var(--mute);margin-left:2px}
+.mat b.up{background:var(--moss)}.mat b.down{background:var(--cherry)}
+.bar .panel .mat{grid-column:1}
 .over[hidden]{display:none}
 .over{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(43,29,26,.38)}
 .overin{position:relative;width:min(400px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:26px;box-shadow:8px 10px 0 rgba(43,29,26,.4);padding:70px 22px 22px;text-align:center;animation:overin .5s cubic-bezier(.2,1.5,.4,1) both}
@@ -184,11 +201,13 @@ ol.rl b{font-weight:800}
 </header>
 <section class="panel" id="panel" aria-live="polite">
     <div class="who"><div class="flag" id="flag"></div><div><b id="who"></b><span id="cmd"></span></div></div>
+    <div class="mat" id="mat" aria-label="Material"></div>
     <p class="inplay" id="inplay"></p>
     <div class="pips" id="pips"></div>
     <div id="say"></div>
     <div class="acts" id="acts"></div>
   </section>
+<button class="autod" id="autod" role="switch" aria-checked="false"><span class="sw"><i></i></span><span>Auto draw</span></button>
 <div id="curtain"><b>Checkdeck</b></div><div id="skipintro">Tap to skip</div>
 <div class="banner" id="banner" hidden></div>
 <div class="over" id="over" hidden><div class="overin" role="dialog" aria-labelledby="overh">
@@ -215,6 +234,8 @@ ol.rl b{font-weight:800}
       <li><b>Checkmate wins</b> as soon as it happens. You win by mating the army your opponent commands at that moment.</li>
       <li>If your army runs out of legal moves part-way through a turn, after at least one move, the turn simply ends early.</li>
       <li>Castling and promotion work as in chess; you pick the promotion piece. En passant is only possible on the very next move after the double step.</li>
+      <li><b>Piece points</b> on the turn sign show each army's material, counting pawn 1, knight 3, bishop 3, rook 5 and queen 9, with your own army first and how far ahead or behind you are. It is only a guide, handy after a Flip.</li>
+      <li><b>Auto draw</b>, the switch by the deck, draws your card for you at the start of each turn. It starts off and is remembered on this device.</li>
       <li><b>Draws:</b> if the army that has to move has no legal move and is not in check, that is stalemate. It is checked when a turn starts and again after a Flip. Kings only is also a draw. Repetition and the fifty-move rule are not used.</li>
       <li>When the deck runs out, every card except the one in play is shuffled back in.</li>
     </ol>
@@ -701,7 +722,7 @@ function drawBoard(){
   flat(ctx);
   // count badge and a bobbing prompt over the deck
   if(!spin){const[wx,wy]=cardPt(DECK.x,DECK.y,DECK.r,(-CW/2+4)*CS,(CH/2-6)*CS),[bx,by]=proj(wx,wy,TRAY.z+dh*1.6);ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fillStyle='#fff8e7';ctx.fill();ink(ctx,2.4);ctx.font='700 13px Fredoka, Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=INK;ctx.fillText(G.deck.length,bx,by+1)}
-  if(G.phase==='draw'&&localTurn()&&!flying&&!spin&&!intro){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-44+(reduce?0:Math.sin(now/220)*4);
+  if(G.phase==='draw'&&localTurn()&&!flying&&!spin&&!intro&&!autoDraw){const[bx,by0]=proj(DECK.x,DECK.y,TRAY.z+dh*1.6+40),by=by0-44+(reduce?0:Math.sin(now/220)*4);
     const bw=78,bh=34,r=bh/2,shape=dy=>{ctx.beginPath();ctx.moveTo(bx-bw/2+r,by-r+dy);ctx.lineTo(bx+bw/2-r,by-r+dy);ctx.arc(bx+bw/2-r,by+dy,r,-Math.PI/2,Math.PI/2);ctx.lineTo(bx+9,by+r+dy);ctx.lineTo(bx,by+r+12+dy);ctx.lineTo(bx-9,by+r+dy);ctx.lineTo(bx-bw/2+r,by+r+dy);ctx.arc(bx-bw/2+r,by+dy,r,Math.PI/2,Math.PI*1.5);ctx.closePath()};
     shape(3.5);ctx.fillStyle=INK;ctx.fill();ink(ctx,2.8);shape(0);ctx.fillStyle=COL.gold.m;ctx.fill();
     ctx.save();ctx.clip();ctx.fillStyle=COL.gold.l;ctx.fillRect(bx-bw/2,by-r,bw,9);ctx.fillStyle=COL.gold.d;ctx.fillRect(bx-bw/2,by+r-5,bw,20);ctx.fillStyle=COL.gold.m;ctx.beginPath();ctx.moveTo(bx-12,by+r-5);ctx.lineTo(bx+12,by+r-5);ctx.lineTo(bx,by+r+14);ctx.fill();ctx.restore();
@@ -752,6 +773,8 @@ function render(){
   $('cmd').textContent=G.phase==='over'?'':`${G.mode==='ai'&&G.player===1?'You command':'Commanding'} ${ARMY[s]}${s===bottom()?', at the bottom':', at the top'}`;
   {const t=G.pile[G.pile.length-1];$('inplay').textContent=`In play: ${cardName(t)}${G.echo&&G.phase==='move'?' (Echo +1)':''}. ${G.deck.length} cards left in the deck.`}
   $('pips').innerHTML=G.phase==='move'||G.phase==='promote'?Array.from({length:G.total},(_,k)=>`<span class="pip ${k<G.used?'used':''}"></span>`).join(''):'';
+  {const pts={p:1,n:3,b:3,r:5,q:9,k:0},m={w:0,b:0};for(const p of G.B)if(p)m[p[0]]+=pts[p[1]];const me=G.mode==='pvp'?s:G.army[1],ot=opp(me),d=m[me]-m[ot],chip=(a,c)=>`<span class="${c}" title="${ARMY[a]} piece points"><i style="background:${a==='w'?'#e2483d':'#2fa3a8'}"></i>${ARMY[a]} ${m[a]}</span>`;
+    $('mat').innerHTML=chip(me,'me')+chip(ot,'')+`<b class="${d>0?'up':d<0?'down':''}" title="${d>0?'Ahead':d<0?'Behind':'Level'}">${d>0?'+'+d:d<0?'\u2212'+-d:'Even'}</b>`}
   let say='',acts='';
   if(G.phase==='over'){say=`<strong>${G.result}</strong>`;acts=`<button class="go" data-a="new">Play again</button>`}
   else if(ai)say=G.phase==='draw'?'The computer is drawing a card…':`The computer is moving: move ${Math.min(G.used+1,G.total)} of ${G.total}.`;
@@ -763,7 +786,7 @@ function render(){
   $('say').innerHTML=say;$('acts').innerHTML=acts;
   $('log').innerHTML=G.log.map(t=>`<li>${t.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</li>`).join('');
   $('m-ai').className=G.mode==='ai'?'on':'';$('m-pvp').className=G.mode==='pvp'?'on':'';
-  overUI();
+  overUI();autoTick();
 }
 /* ---------- choices that live in the scene ---------- */
 function placeActs(){
@@ -778,6 +801,14 @@ function placeActs(){
 }
 new MutationObserver(()=>placeActs()).observe($('acts'),{childList:true});
 addEventListener('resize',()=>setTimeout(placeActs,60));
+/* ---------- auto draw: off unless the player turns it on, and remembered on this device ---------- */
+let autoDraw=false,autoT=0;try{autoDraw=localStorage.getItem('checkdeck-autodraw')==='1'}catch(e){}
+function placeAuto(){const a=$('autod'),port=TRAY.w>TRAY.h,q=port?proj(DECK.x,TRAY.y+TRAY.h+34):proj(TRAY.x+TRAY.w+40,DECK.y-34),w=a.offsetWidth/2+6,hh=a.offsetHeight/2+8;
+  a.style.left=Math.max(w,Math.min(innerWidth-w,q[0]*ZOOM))+'px';a.style.top=Math.max(hh,Math.min(innerHeight-hh,q[1]*ZOOM))+'px';a.setAttribute('aria-checked',autoDraw)}
+function autoTick(){placeAuto();clearTimeout(autoT);if(!autoDraw||intro||G.phase!=='draw'||!localTurn())return;
+  autoT=setTimeout(()=>{if(autoDraw&&!intro&&G.phase==='draw'&&localTurn()){if(spin||mv)autoTick();else drawCard()}},750)}
+$('autod').addEventListener('click',()=>{autoDraw=!autoDraw;try{localStorage.setItem('checkdeck-autodraw',autoDraw?'1':'0')}catch(e){}render()});
+addEventListener('resize',()=>setTimeout(placeAuto,80));
 /* ---------- end screen ---------- */
 let overKey='',overShut='',overT=0;
 function overUI(){
